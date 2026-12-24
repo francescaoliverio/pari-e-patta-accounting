@@ -1,20 +1,31 @@
 import { isApproved, isTopUpFromBank, isWithdrawalToBank } from './kinds.ts'
-import type { FileRow } from './movement.ts'
+import type { FileRow, SourceFile } from './movement.ts'
+import { findCoverage, isInPeriod } from './period.ts'
 
 /** The bank can record a transfer some days after Satispay, also because of weekends. */
 const MAX_DAYS = 5
 
 /**
- * Finds the transfers between bank and Satispay that are in one account and not in the other. This is not always an error: the other file can be missing, or start a day later.
+ * Finds the transfers between bank and Satispay that are in one account and not in the other. The days that only one of the two covers are left out, because the other side is surely missing.
  * @param rows - Movements of all the files, without duplicates.
+ * @param files - Files the movements come from.
  */
-export function findUnmatchedTransfers(rows: readonly FileRow[]): FileRow[] {
+export function findUnmatchedTransfers(rows: readonly FileRow[], files: readonly SourceFile[]): FileRow[] {
   const approved = rows.filter(isApproved)
   /** Finds the transfers of one type in the Satispay files. */
   const fromSatispay = (type: string) => approved.filter(({ file, movement }) => file.source === 'satispay' && movement.type === type)
-  return [...matchTransfers(approved.filter(isTopUpFromBank), fromSatispay('Dalla Banca')), ...matchTransfers(approved.filter(isWithdrawalToBank), fromSatispay('Verso la Banca'))].toSorted(
-    (first, second) => Temporal.PlainDate.compare(first.movement.date, second.movement.date),
-  )
+  return [...matchTransfers(approved.filter(isTopUpFromBank), fromSatispay('Dalla Banca')), ...matchTransfers(approved.filter(isWithdrawalToBank), fromSatispay('Verso la Banca'))]
+    .filter((row) => files.some((other) => other.holder === row.file.holder && other.source !== row.file.source && covers(other, row)))
+    .toSorted((first, second) => Temporal.PlainDate.compare(first.movement.date, second.movement.date))
+}
+
+/**
+ * Tells whether a file covers the day of a movement.
+ * @param file - File of the other account.
+ * @param row - Movement to look for.
+ */
+function covers(file: SourceFile, row: FileRow): boolean {
+  return file.movements.length > 0 && isInPeriod(row.movement.date, findCoverage([file]))
 }
 
 /**

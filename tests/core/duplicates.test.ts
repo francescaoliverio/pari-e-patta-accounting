@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { findDuplicates } from '../../src/core/duplicates.ts'
+import { findDuplicates, findSharedFiles } from '../../src/core/duplicates.ts'
 import { listRows } from '../../src/core/movement.ts'
-import { importIng, ingFile, satispayFile } from '../support/files.ts'
+import { importIng, importSatispay, ingFile, satispayFile } from '../support/files.ts'
 import { inventMovements } from '../support/movements.ts'
 import { createRandom } from '../support/random.ts'
 
@@ -62,5 +62,23 @@ describe('findDuplicates', () => {
     expect(older.length + newer.length).toBeGreaterThan(1000)
     const files = [importIng(older, '1', 'F'), importIng(newer, '2', 'F')]
     expect(listRows(files).length - findDuplicates(listRows(files)).size).toBe(1000)
+  })
+})
+
+describe('findSharedFiles', () => {
+  it('finds the same export imported for both people, also when one is longer', () => {
+    const movements = inventMovements(createRandom(2), 100)
+    const files = [importIng(movements, '1', 'F'), importSatispay(movements, '2', 'F'), importIng(movements.slice(0, 40), '3', 'M'), importSatispay(movements, '4', 'M')]
+    expect(findSharedFiles(files).map((pair) => pair.map(({ id }) => id))).toEqual([
+      ['1', '3'],
+      ['2', '4'],
+    ])
+  })
+
+  it('says nothing about the files of one person, empty files, or people with a few equal rows', () => {
+    const [mine, other] = [{ description: 'mine' }, { description: 'other' }]
+    expect(findSharedFiles([ingFile([{}]), ingFile([{}], { id: '2' })])).toEqual([])
+    expect(findSharedFiles([ingFile([]), ingFile([], { id: '2', holder: 'M' })])).toEqual([])
+    expect(findSharedFiles([ingFile([{}, mine]), ingFile([{}, other], { id: '2', holder: 'M' })])).toEqual([])
   })
 })
