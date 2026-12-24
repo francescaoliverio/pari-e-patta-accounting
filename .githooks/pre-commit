@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stops the commit if the staged files contain private data or words that are not English.
+set -e
+node scripts/check-private-data.mjs
+git diff --cached --name-only --diff-filter=ACMR | npx cspell --no-progress --no-summary --no-must-find-files --file-list stdin

@@ -1,0 +1,23 @@
+node_modules
+dist
+.wrangler
+*.log
+.DS_Store
+
+# Real bank exports, only invented ones are allowed
+*.csv
+*.xls
+*.xlsx
+!tests/fixtures/**
+
+# Local settings
+.env*
+.dev.vars*
+*.local
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea

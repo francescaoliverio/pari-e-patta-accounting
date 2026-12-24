@@ -1,0 +1,6 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "language": "en-US",
+  "words": ["ACMR", "Carta", "IBAN", "IBANs", "knip", "nvmrc", "oxlint", "Pagamento", "pari", "patta", "Satispay", "tsgolint"],
+  "ignorePaths": ["package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
+}

@@ -1,0 +1,3 @@
+# The browser refuses every connection from the app to other servers, so the imported data cannot leave the page.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
