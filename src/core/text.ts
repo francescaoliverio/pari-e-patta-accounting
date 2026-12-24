@@ -5,3 +5,12 @@
 export function normalizeText(text: string): string {
   return text.toLowerCase().normalize().replaceAll(/\s+/g, ' ').trim()
 }
+
+/**
+ * Tells whether two texts are the same when they are compared.
+ * @param first - Any text.
+ * @param second - Any text.
+ */
+export function isSameText(first: string, second: string): boolean {
+  return normalizeText(first) === normalizeText(second)
+}
