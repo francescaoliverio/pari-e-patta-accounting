@@ -26,7 +26,7 @@ Client-side React and TypeScript web app for two people who share expenses. It r
 
 ## Architecture
 
-- `src/core/`: pure TypeScript, no DOM, no React. Parsing, rules, balances, export. `src/ui/`: React. The UI imports the core, never the opposite.
+- `src/core/`: pure TypeScript, no DOM, no React. Parsing, rules, balances, export. `src/files/`: reads the bytes of a file with the browser APIs (zip, XML, text) and gives plain rows to the core. `src/ui/`: React. The UI imports the other two, never the opposite.
 - Amounts are integer cents. Dates use Temporal.
 - File content enters as `unknown` and is validated right away. A row that cannot be read becomes an entry in the import report: it never stops the import and never disappears.
 - Session state lives in one reducer and is replaced, never mutated, so undo restores the previous state. `data-*` attributes are never a source of state.
