@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Movement, SourceFile } from '../../src/core/movement.ts'
-import type { Rule } from '../../src/core/rules.ts'
+import { listSavedRules, type NameRule } from '../../src/core/names.ts'
 import { canRecover, listSessionRows } from '../../src/core/session-rows.ts'
 import { EMPTY_HISTORY, sessionReducer, type Edit, type SessionAction, type SessionHistory } from '../../src/core/session.ts'
 import type { Settings } from '../../src/core/settings.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
 
-const SETTINGS: Settings = { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: ['rent'], incomeCategories: { always: ['Salary'], onlyPositive: ['Gifts'] } }
-const RULE: Rule = { match: 'exact', text: 'bar turin', name: 'Bar', category: 'Breakfast', owner: '2' }
+const SETTINGS: Settings = { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: ['rent'], incomeCategories: { always: ['Salary'], onlyPositive: ['Gifts'] }, categories: [] }
+const RULE: NameRule = { name: 'Bar', category: 'Breakfast', owner: '2', exclude: false, recognizedBy: [{ match: 'exact', text: 'bar turin' }] }
 
 /** Applies actions one after the other. */
 const run = (actions: readonly SessionAction[], start: SessionHistory = EMPTY_HISTORY) => actions.reduce(sessionReducer, start)
 
 /** Imports files and loads the rules. */
-const start = (files: SourceFile[], rules: Rule[] = [RULE]) =>
+const start = (files: SourceFile[], rules: NameRule[] = [RULE]) =>
   run([...files.map((file) => ({ type: 'import' as const, file })), { type: 'loadSettings', settings: SETTINGS }, { type: 'loadRules', rules }])
 
 /** Shows state, reason and answers of each movement. */
@@ -23,26 +23,26 @@ const show = (history: SessionHistory) => listSessionRows(history.session).map((
 const showEdited = (movement: Partial<Movement>, changes: Partial<Edit>, rules = [RULE]) => show(run([{ type: 'edit', ids: ['1:2'], changes }], start([ingFile([movement])], rules)))[0]
 
 describe('listSessionRows', () => {
-  it('is ready when a rule gives every answer, and to review when one is missing', () => {
+  it('is ready when a default gives every answer, and to review when one is missing', () => {
     expect(show(start([ingFile([{}, { name: 'Market' }])]))).toEqual([
       ['ready', null, 'Bar', 'Breakfast', '2', ''],
       ['review', null, 'Market', '', null, ''],
     ])
   })
 
-  it.each([{ name: null }, { category: null }, { owner: null }])('asks when the rule has %o', (missing) => {
+  it.each([{ category: null }, { owner: null }])('asks when the default has %o', (missing) => {
     const [row] = show(start([ingFile([{}])], [{ ...RULE, ...missing }]))
     expect(row?.[0]).toBe('review')
   })
 
-  it('prefers the answers of the user, and goes back to the rule when they are emptied', () => {
+  it('prefers the answers of the user, and goes back to the default when they are emptied', () => {
     expect(showEdited({}, { category: ' Dinner ', owner: 'F', note: ' con Claude ' })).toEqual(['ready', null, 'Bar', 'Dinner', 'F', 'con Claude'])
     expect(showEdited({}, { category: '  ' })).toEqual(['ready', null, 'Bar', 'Breakfast', '2', ''])
   })
 
   it('never makes ready something unknown, unless the user answers', () => {
     const unknown = { type: 'Never Seen Type' }
-    expect(showEdited(unknown, {})).toEqual(['review', null, 'Bar Turin', '', null, ''])
+    expect(showEdited(unknown, {})).toEqual(['review', null, 'Bar', '', null, ''])
     expect(showEdited(unknown, { category: 'Bar', owner: '2' })?.[0]).toBe('ready')
     expect(show(start([satispayFile([{ status: 'New Status' }])]))[0]?.[0]).toBe('review')
   })
@@ -69,7 +69,7 @@ describe('listSessionRows', () => {
     const answered = run([{ type: 'edit', ids: ['1:2'], changes: { category: 'Dinner', owner: 'F', note: 'mine', exclusion: 'recover' } }], waiting)
     const history = run([{ type: 'import', file: satispayFile([{}]) }], answered)
     expect(show(history)).toEqual([
-      ['excluded', 'duplicate', 'Bar', 'Dinner', 'F', 'mine'],
+      ['excluded', 'duplicate', 'Bar', 'Breakfast', '2', ''],
       ['ready', null, 'Bar', 'Dinner', 'F', 'mine'],
     ])
     expect(show(run([{ type: 'edit', ids: ['1:2'], changes: { exclusion: 'recover' } }], history))[0]?.[1]).toBe('duplicate')
@@ -140,7 +140,7 @@ describe('listSessionRows', () => {
     expect(show(start([...files, ...files])).map(([, reason]) => reason)).toEqual(['between-us', 'between-us', 'duplicate', 'duplicate'])
   })
 
-  it('works without settings and rules', () => {
+  it('works without settings and names', () => {
     expect(show(run([{ type: 'import', file: ingFile([{ description: 'rent' }]) }]))).toEqual([['review', null, 'Bar Turin', '', null, '']])
   })
 })
@@ -168,31 +168,24 @@ describe('sessionReducer', () => {
     expect(showEdited({}, changes)?.[column]).toBe(value)
   })
 
-  it('replaces the rules and the settings, and keeps the answers', () => {
+  it('replaces the settings, and keeps the answers', () => {
     const answered = run([{ type: 'edit', ids: ['1:2'], changes: { note: 'mine' } }], start([ingFile([{}])]))
-    const { session } = run(
-      [
-        { type: 'loadRules', rules: [{ ...RULE, name: 'Other' }] },
-        { type: 'loadSettings', settings: { ...SETTINGS, excludedTexts: [] } },
-      ],
-      answered,
-    )
-    expect(session.rules).toHaveLength(1)
+    const { session } = run([{ type: 'loadSettings', settings: { ...SETTINGS, excludedTexts: [] } }], answered)
     expect(session.settings?.excludedTexts).toEqual([])
-    expect(listSessionRows(session)[0]?.answers).toMatchObject({ name: 'Other', note: 'mine' })
+    expect(listSessionRows(session)[0]?.answers).toMatchObject({ name: 'Bar', note: 'mine' })
   })
 
   it('opens a session without mixing it with the current one', () => {
-    const other = start([satispayFile([{}])]).session
+    const { past: _past, ...other } = start([satispayFile([{}])])
     expect(
       run(
         [
           { type: 'edit', ids: ['1:2'], changes: { note: 'mine' } },
-          { type: 'open', session: other },
+          { type: 'open', saved: other },
         ],
         start([ingFile([{}])]),
       ).session,
-    ).toBe(other)
+    ).toBe(other.session)
   })
 
   it('goes back one change at a time, to the very same sessions', () => {
@@ -202,7 +195,7 @@ describe('sessionReducer', () => {
       { type: 'loadSettings', settings: SETTINGS },
       { type: 'loadRules', rules: [RULE] },
       { type: 'edit', ids: ['1:2'], changes: { exclusion: 'exclude' } },
-      { type: 'open', session: EMPTY_HISTORY.session },
+      { type: 'open', saved: EMPTY_HISTORY },
     ]
     for (const action of actions) states.push(sessionReducer(states.at(-1) ?? EMPTY_HISTORY, action))
     let current = states.at(-1) ?? EMPTY_HISTORY
@@ -222,6 +215,38 @@ describe('sessionReducer', () => {
   })
 
   it('clears everything, also the steps to undo', () => {
-    expect(run([{ type: 'clear' }], start([ingFile([{}])]))).toEqual({ session: { files: [], settings: null, rules: [], edits: {} }, past: [] })
+    expect(run([{ type: 'clear', keep: 'nothing' }], start([ingFile([{}])]))).toEqual(EMPTY_HISTORY)
+  })
+
+  it('starts the next month with the settings and the names as they were saved', () => {
+    const changed = run(
+      [
+        { type: 'setDefault', name: 'Bar', changes: { category: 'Other' } },
+        { type: 'setDefault', name: 'Market', changes: { category: 'Groceries' } },
+        { type: 'setPeriod', period: { from: Temporal.PlainDate.from('2026-02-01'), to: null } },
+      ],
+      start([ingFile([{}, { name: 'Market' }])]),
+    )
+    const { session, past, downloaded, period } = run([{ type: 'clear', keep: 'settings' }], changed)
+    expect(session).toEqual({ files: [], settings: SETTINGS, names: [{ ...RULE, saved: [RULE] }], edits: {}, splits: {} })
+    expect([past, downloaded, period]).toEqual([[], [RULE], { from: null, to: null }])
+  })
+
+  it('does not undo the period or what was downloaded', () => {
+    const period = { from: null, to: Temporal.PlainDate.from('2026-02-01') }
+    const history = run(
+      [{ type: 'setDefault', name: 'Bar', changes: { owner: 'F' } }, { type: 'saveNames', names: ['Bar'] }, { type: 'setPeriod', period }, { type: 'rulesDownloaded' }, { type: 'undo' }],
+      start([ingFile([{}])]),
+    )
+    expect(history.period).toBe(period)
+    expect(history.downloaded).toEqual([{ ...RULE, owner: 'F' }])
+    expect(listSavedRules(history.session.names)).toEqual([RULE])
+  })
+
+  it('gives back the period and what was downloaded with the session that was open before', () => {
+    const period = { from: Temporal.PlainDate.from('2026-02-01'), to: null }
+    const before = run([{ type: 'setPeriod', period }], start([ingFile([{}])]))
+    const saved = { session: EMPTY_HISTORY.session, downloaded: [], period: { from: null, to: null } }
+    expect(run([{ type: 'open', saved }, { type: 'undo' }], before)).toEqual(before)
   })
 })

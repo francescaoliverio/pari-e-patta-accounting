@@ -29,6 +29,18 @@ describe('readNames, current format', () => {
     expect(readNames({ version: 2, names: [BAR, other] })).toEqual({ rules: [{ ...BAR, owner: null, recognizedBy: [...BAR.recognizedBy, ...other.recognizedBy] }], conflicts: ['Bar Turin'] })
   })
 
+  it('does not exclude the movements of a name when its entries disagree about it, and says so', () => {
+    const [first, second] = [
+      { ...BAR, exclude: true },
+      { ...BAR, recognizedBy: [] },
+    ]
+    for (const names of [
+      [first, second],
+      [second, first],
+    ])
+      expect(readNames({ version: 2, names })).toEqual({ rules: [BAR], conflicts: ['Bar Turin'] })
+  })
+
   it('refuses the same text for two names, because it could not choose', () => {
     expect(() => readNames({ version: 2, names: [BAR, { ...RENT, recognizedBy: BAR.recognizedBy }] })).toThrow('two names: exact “bar turin”')
   })

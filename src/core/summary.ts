@@ -1,5 +1,9 @@
 import type { ExclusionReason } from './exclusions.ts'
-import type { FileRow, Person, Source } from './movement.ts'
+import type { Person, Source } from './movement.ts'
+import type { Row } from './row.ts'
+
+/** What is needed to count a movement, or a part of it. */
+type CountedRow = Pick<Row, 'file' | 'movementId' | 'amount' | 'reason'>
 
 /** How many movements, and their sum in cents. */
 type Total = { count: number; cents: number }
@@ -11,7 +15,7 @@ export type AccountSummary = { holder: Person; source: Source; moneyIn: Total; m
  * Adds up the movements of each account.
  * @param rows - Movements of all the files, with the reason of the excluded ones.
  */
-export function summarizeAccounts(rows: readonly (FileRow & { reason: ExclusionReason | null })[]): AccountSummary[] {
+export function summarizeAccounts(rows: readonly CountedRow[]): AccountSummary[] {
   return [...Map.groupBy(rows, ({ file }) => `${file.holder} ${file.source}`).values()].flatMap((group) => {
     const [first] = group
     if (!first) return []
@@ -22,8 +26,8 @@ export function summarizeAccounts(rows: readonly (FileRow & { reason: ExclusionR
       {
         holder: first.file.holder,
         source: first.file.source,
-        moneyIn: addUp(included.filter(({ movement }) => movement.amount > 0)),
-        moneyOut: addUp(included.filter(({ movement }) => movement.amount <= 0)),
+        moneyIn: addUp(included.filter(({ amount }) => amount > 0)),
+        moneyOut: addUp(included.filter(({ amount }) => amount <= 0)),
         excluded,
       },
     ]
@@ -31,9 +35,9 @@ export function summarizeAccounts(rows: readonly (FileRow & { reason: ExclusionR
 }
 
 /**
- * Counts movements and adds up their amounts.
- * @param rows - Any movements.
+ * Counts movements and adds up their amounts. The parts of a split movement are one movement.
+ * @param rows - Any movements or parts.
  */
-function addUp(rows: readonly FileRow[]): Total {
-  return { count: rows.length, cents: rows.reduce((total, { movement }) => total + movement.amount, 0) }
+function addUp(rows: readonly CountedRow[]): Total {
+  return { count: new Set(rows.map(({ movementId }) => movementId)).size, cents: rows.reduce((total, { amount }) => total + amount, 0) }
 }

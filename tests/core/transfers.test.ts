@@ -66,4 +66,8 @@ describe('findUnmatchedTransfers', () => {
     expect(unmatched(ingFile([debit('2026-02-09')]), satispayFile([{ date: Temporal.PlainDate.from('2026-02-01') }, { date: Temporal.PlainDate.from('2026-02-09') }]))).toEqual(['1:2'])
     expect(unmatched(ingFile([debit('2026-02-09')]), satispayFile([]))).toEqual([])
   })
+
+  it('looks only at the days covered by the files of the same person', () => {
+    expect(unmatched(ingFile([debit('2026-02-01')]), satispayFile(MONTH, { holder: 'M' }))).toEqual([])
+  })
 })

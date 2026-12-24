@@ -9,7 +9,7 @@ import { REASON_LABELS, showAmount, showCount, SOURCE_LABELS } from './labels.ts
 /** Shows what was read from each file, and the checks on all of them. */
 export function FilesReport({ files, rows }: { files: readonly SourceFile[]; rows: readonly Row[] }) {
   const unmatched = findUnmatchedTransfers(
-    rows.filter(({ reason }) => reason !== 'duplicate'),
+    rows.filter(({ reason, part }) => reason !== 'duplicate' && part === 1),
     files,
   )
   return (

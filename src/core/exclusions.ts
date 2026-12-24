@@ -2,8 +2,10 @@ import { isInternal, isKnownKind, isWaitingOrCancelled, isPersonTransfer } from 
 import type { FileRow } from './movement.ts'
 import { normalizeText } from './text.ts'
 
-/** Why a movement is left out of the shared expenses. */
-export type ExclusionReason = 'duplicate' | 'not-approved' | 'internal' | 'between-us' | 'excluded-text' | 'by-hand'
+/** Why a movement is left out of the shared expenses. `by-default` comes from the default of its name. */
+export type ExclusionReason = (typeof EXCLUSION_REASONS)[number]
+
+export const EXCLUSION_REASONS = ['duplicate', 'not-approved', 'internal', 'between-us', 'excluded-text', 'by-default', 'by-hand'] as const
 
 /** What the user wants to leave out. */
 export type ExclusionOptions = {
@@ -18,7 +20,7 @@ export type ExclusionOptions = {
  * @param row - Movement to check.
  * @param options - What the user wants to leave out.
  */
-export function findExclusion(row: FileRow, options: ExclusionOptions): Exclude<ExclusionReason, 'duplicate' | 'by-hand'> | null {
+export function findExclusion(row: FileRow, options: ExclusionOptions): Exclude<ExclusionReason, 'duplicate' | 'by-default' | 'by-hand'> | null {
   if (isWaitingOrCancelled(row)) return 'not-approved'
   // Something never seen before is for the user to judge
   if (!isKnownKind(row)) return null

@@ -5,7 +5,7 @@ import { FileError } from '../core/file-error.ts'
 import { parseJson } from '../core/json.ts'
 import type { Person } from '../core/movement.ts'
 import type { Row } from '../core/row.ts'
-import { readRules } from '../core/rules.ts'
+import { readNames } from '../core/names-file.ts'
 import { readSession, writeSession } from '../core/session-file.ts'
 import { listSessionRows } from '../core/session-rows.ts'
 import { EMPTY_HISTORY, sessionReducer } from '../core/session.ts'
@@ -66,14 +66,14 @@ export function App() {
 
   /** Loads the rules, and lists the old ones that were joined. */
   const loadRules = async (file: File) => {
-    const { rules, collisions } = readRules(parseJson(decodeText(await file.bytes())))
+    const { rules, conflicts } = readNames(parseJson(decodeText(await file.bytes())))
     dispatch({ type: 'loadRules', rules })
-    return [`${showCount(rules.length, 'rule')} loaded`, ...collisions.map((name) => `“${name}” was there more than once: where the entries disagree you will be asked every time`)]
+    return [`${showCount(rules.length, 'name')} loaded`, ...conflicts.map((name) => `“${name}” was there more than once: where the entries disagree you will be asked every time`)]
   }
 
   /** Replaces everything with a saved session. */
   const openSession = async (file: File) => {
-    dispatch({ type: 'open', session: readSession(parseJson(decodeText(await file.bytes()))) })
+    dispatch({ type: 'open', saved: readSession(parseJson(decodeText(await file.bytes()))) })
     setSessionNumber((number) => number + 1)
     return ['Session opened']
   }
@@ -100,10 +100,17 @@ export function App() {
     if (focused && !focused.isConnected) reviewHeading.current?.focus({ preventScroll: true })
   }
 
+  /** Locks the ready movements, or unlocks the done ones. */
+  const lockMovements = (type: 'lock' | 'unlock', ids: readonly string[]) => {
+    dispatch({ type, ids })
+    announce([`${showCount(ids.length, 'movement')} ${type}ed`])
+    reviewHeading.current?.focus({ preventScroll: true })
+  }
+
   /** Goes back by one change. */
   const undo = () => {
     dispatch({ type: 'undo' })
-    if (past.at(-1)?.files[0] !== session.files[0]) setSessionNumber((number) => number + 1)
+    if (past.at(-1)?.session.files[0] !== session.files[0]) setSessionNumber((number) => number + 1)
     announce([past.length > 0 ? 'Last change undone' : 'Nothing to undo'])
   }
 
@@ -111,7 +118,7 @@ export function App() {
   const clear = () => {
     if (!confirm('Clear everything? This cannot be undone.')) return
     run(async () => {
-      dispatch({ type: 'clear' })
+      dispatch({ type: 'clear', keep: 'nothing' })
       return ['Session cleared']
     })
   }
@@ -128,13 +135,13 @@ export function App() {
           onSession={(file) => run(() => openSession(file))}
         />
         <p>
-          Settings: {session.settings ? 'loaded' : 'not loaded, so transfers between you are not recognized'}. Rules: {session.rules.length}.
+          Settings: {session.settings ? 'loaded' : 'not loaded, so transfers between you are not recognized'}. Names: {session.names.length}.
         </p>
         <p>
           <button type="button" onClick={undo}>
             Undo
           </button>{' '}
-          <button type="button" onClick={() => downloadText(writeSession(session), 'session.json')}>
+          <button type="button" onClick={() => downloadText(writeSession(history), 'session.json')}>
             Save the session in a file
           </button>{' '}
           <button type="button" onClick={clear}>
@@ -149,19 +156,22 @@ export function App() {
             </span>
           ))}
         </output>
-        <CategoryList categories={new Set([...session.rules.map(({ category }) => category ?? ''), ...rows.map(({ answers }) => answers.category)].filter(Boolean))} />
+        <CategoryList
+          categories={new Set([...(session.settings?.categories ?? []), ...session.names.map(({ category }) => category ?? ''), ...rows.map(({ answers }) => answers.category)].filter(Boolean))}
+        />
         <FilesReport files={session.files} rows={rows} />
         <ReviewList key={`review ${sessionNumber}`} rows={toReview} headingRef={reviewHeading} onEdit={editMovements} />
-        <MovementGroups key={`groups ${sessionNumber}`} rows={rows} onEdit={editMovements} />
-        <SheetBlocks rows={rows} settings={session.settings} onCopy={(text, title) => run(() => copyBlock(text, title))} />
+        <MovementGroups key={`groups ${sessionNumber}`} rows={rows} onEdit={editMovements} onLock={lockMovements} />
+        <SheetBlocks rows={rows} settings={session.settings} period={history.period} onCopy={(text, title) => run(() => copyBlock(text, title))} />
       </main>
     </>
   )
 }
 
 /** Movements that do not need anything: the excluded ones by reason, and the ready ones. */
-function MovementGroups({ rows, onEdit }: { rows: readonly Row[]; onEdit: OnEdit }) {
+function MovementGroups({ rows, onEdit, onLock }: { rows: readonly Row[]; onEdit: OnEdit; onLock: (type: 'lock' | 'unlock', ids: readonly string[]) => void }) {
   const ready = rows.filter(({ state }) => state === 'ready')
+  const done = rows.filter(({ state }) => state === 'done')
   const reasons = Map.groupBy(rows, ({ reason }) => reason)
     .entries()
     .filter((entry): entry is [ExclusionReason, Row[]] => entry[0] !== null)
@@ -173,7 +183,30 @@ function MovementGroups({ rows, onEdit }: { rows: readonly Row[]; onEdit: OnEdit
         <MovementGroup key={reason} title={REASON_LABELS[reason]} rows={excluded} onEdit={onEdit} />
       ))}
       <h2>Ready: {ready.length}</h2>
+      <button
+        type="button"
+        onClick={() =>
+          onLock(
+            'lock',
+            ready.map(({ id }) => id),
+          )
+        }
+      >
+        Lock all
+      </button>
       <MovementGroup title="Show" rows={ready} onEdit={onEdit} />
+      <h2>Done: {done.length}</h2>
+      <button
+        type="button"
+        onClick={() =>
+          onLock(
+            'unlock',
+            done.map(({ id }) => id),
+          )
+        }
+      >
+        Unlock all
+      </button>
     </section>
   )
 }

@@ -1,38 +1,85 @@
-import { findDuplicates } from './duplicates.ts'
-import { listRows, type SourceFile } from './movement.ts'
-import type { Owner, Rule } from './rules.ts'
+import { addFile } from './session-import.ts'
+import type { SourceFile } from './movement.ts'
+import { findSavedState, listSavedRules, type Default, type NameEntry, type NameRule, type Recognition } from './names.ts'
+import type { Owner } from './owner.ts'
+import { WHOLE_PERIOD, type Period } from './period.ts'
+import type { Row } from './row.ts'
+import { editRows, lockRows, splitMovement, unlockRows } from './session-edits.ts'
+import { addText, loadRules, nameRows, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
 import type { Settings } from './settings.ts'
+import type { Splits } from './splits.ts'
 
-/** What the user decided about a movement. `null` means no decision: the rules and the automatic exclusions apply. */
-export type Edit = { name: string | null; category: string | null; owner: Owner | null; note: string; exclusion: 'exclude' | 'recover' | null }
+/** What the user decided about a movement. `null` means no decision: the defaults and the automatic exclusions apply. */
+export type Edit = {
+  name: string | null
+  category: string | null
+  owner: Owner | null
+  note: string
+  /** `ask`: the files disagree on whether it was cancelled, and the user has not chosen yet. */
+  exclusion: 'exclude' | 'recover' | 'ask' | null
+  /** Checked by the user: only the name can still change. It keeps the reason of the exclusion, or `null` if it counts. */
+  lock: { reason: Row['reason'] } | null
+}
 
 /** Everything the user loaded and decided. Status, groups and totals are worked out from this and never saved. */
 export type Session = {
   files: readonly SourceFile[]
   settings: Settings | null
-  rules: readonly Rule[]
-  /** Decisions by id of the movement. */
+  names: readonly NameEntry[]
+  /** Decisions by id of the movement or of its part. */
   edits: Readonly<Record<string, Edit>>
+  splits: Splits
 }
 
-/** The current session and the ones before each change, from the oldest. */
-export type SessionHistory = { session: Session; past: readonly Session[] }
+/** A session to go back to. Only opening a saved session also replaces the last two, so only that step remembers them. */
+type PastSession = { session: Session } & Partial<Pick<SessionHistory, 'downloaded' | 'period'>>
 
-export type SessionAction =
+/** The current session, the ones before each change from the oldest, and what the other changes do not touch. */
+export type SessionHistory = {
+  session: Session
+  past: readonly PastSession[]
+  /** What is in the last rules file that was loaded or downloaded. */
+  downloaded: readonly NameRule[]
+  period: Period
+}
+
+/** Changes that undo can take back. Each one is a single step, whatever the number of movements. */
+type SessionChange =
   | { type: 'import'; file: Omit<SourceFile, 'id'> }
   | { type: 'loadSettings'; settings: Settings }
-  | { type: 'loadRules'; rules: readonly Rule[] }
-  /** Changes the given decisions of one or many movements, and keeps the others. */
-  | { type: 'edit'; ids: readonly string[]; changes: Partial<Edit> }
+  /** Changes the given decisions of one or many movements, and keeps the others. Locked ones are left as they are. */
+  | { type: 'edit'; ids: readonly string[]; changes: Partial<Omit<Edit, 'lock'>> }
+  | { type: 'lock'; ids: readonly string[] }
+  | { type: 'unlock'; ids: readonly string[] }
+  /** Splits a movement, or joins its parts when there are no other parts. */
+  | { type: 'split'; movementId: string; others: readonly number[] }
+  | NameChange
+
+/** Changes of names, texts, defaults and saved rules. */
+type NameChange =
+  | { type: 'loadRules'; rules: readonly NameRule[] }
+  | { type: 'renameGroup'; from: string; to: string }
+  /** Names some movements. With a text, also all the others that have it, now and in the next files. */
+  | { type: 'nameRows'; ids: readonly string[]; name: string; text: Recognition | null }
+  | { type: 'addText' | 'removeText'; name: string; text: Recognition }
+  | { type: 'setDefault'; name: string; changes: Partial<Default> }
+  | { type: 'saveNames'; names: readonly string[] }
+  | { type: 'forgetName'; name: string }
+
+export type SessionAction =
+  | SessionChange
   /** Replaces everything with a saved session. */
-  | { type: 'open'; session: Session }
+  | { type: 'open'; saved: Omit<SessionHistory, 'past'> }
   | { type: 'undo' }
-  /** Forgets everything, also what could be undone. */
-  | { type: 'clear' }
+  | { type: 'setPeriod'; period: Period }
+  /** The saved rules are now in a file of the user. */
+  | { type: 'rulesDownloaded' }
+  /** Starts again, with the settings and the saved names or with nothing. Neither can be undone. */
+  | { type: 'clear'; keep: 'settings' | 'nothing' }
 
-export const EMPTY_HISTORY: SessionHistory = { session: { files: [], settings: null, rules: [], edits: {} }, past: [] }
+const EMPTY_SESSION: Session = { files: [], settings: null, names: [], edits: {}, splits: {} }
 
-export const EMPTY_EDIT: Edit = { name: null, category: null, owner: null, note: '', exclusion: null }
+export const EMPTY_HISTORY: SessionHistory = { session: EMPTY_SESSION, past: [], downloaded: [], period: WHOLE_PERIOD }
 
 /**
  * Applies an action. The previous session is never changed, so undo only has to go back to it.
@@ -40,84 +87,71 @@ export const EMPTY_EDIT: Edit = { name: null, category: null, owner: null, note:
  * @param action - What the user did.
  */
 export function sessionReducer(history: SessionHistory, action: SessionAction): SessionHistory {
-  if (action.type === 'clear') return EMPTY_HISTORY
-  if (action.type === 'undo') {
-    const previous = history.past.at(-1)
-    return previous ? { session: previous, past: history.past.slice(0, -1) } : history
-  }
-  const session = changeSession(history.session, action)
-  return session === history.session ? history : { session, past: [...history.past, history.session] }
+  const { session, past, downloaded: previous, period } = history
+  if (action.type === 'open') return { ...action.saved, past: [...past, { session, downloaded: previous, period }] }
+  if (action.type === 'setPeriod') return { ...history, period: action.period }
+  if (action.type === 'rulesDownloaded') return { ...history, downloaded: listSavedRules(session.names) }
+  if (action.type === 'clear') return action.keep === 'nothing' ? EMPTY_HISTORY : { ...EMPTY_HISTORY, session: keepSettings(session), downloaded: history.downloaded }
+  if (action.type === 'undo') return undo(history)
+  const next = changeSession(session, action)
+  const downloaded = action.type === 'loadRules' ? action.rules : previous
+  if (next === session) return downloaded === previous ? history : { ...history, downloaded }
+  return { ...history, session: next, past: [...past, { session }], downloaded }
+}
+
+/**
+ * Goes back by one change, if there is one.
+ * @param history - Current state.
+ */
+function undo(history: SessionHistory): SessionHistory {
+  const previous = history.past.at(-1)
+  return previous ? { ...history, ...previous, past: history.past.slice(0, -1) } : history
 }
 
 /**
  * Makes the next session, or gives back the same one if nothing changes.
  * @param session - Current session.
- * @param action - An action that can be undone.
+ * @param action - A change that can be undone.
  */
-function changeSession(session: Session, action: Exclude<SessionAction, { type: 'undo' | 'clear' }>): Session {
-  if (action.type === 'edit') return editMovements(session, action.ids, action.changes)
+function changeSession(session: Session, action: SessionChange): Session {
+  if (action.type === 'import') return addFile(session, action.file)
   if (action.type === 'loadSettings') return { ...session, settings: action.settings }
-  if (action.type === 'loadRules') return { ...session, rules: action.rules }
-  if (action.type === 'open') return action.session
-  // Files are never removed one by one, so their position is enough to tell them apart
-  const files = [...session.files, { ...action.file, id: String(session.files.length + 1) }]
-  return { ...session, files, edits: moveEdits(files, session.edits) }
+  if (action.type === 'edit') return editRows(session, action.ids, action.changes)
+  if (action.type === 'lock') return lockRows(session, action.ids)
+  if (action.type === 'unlock') return unlockRows(session, action.ids)
+  if (action.type === 'split') return splitMovement(session, action.movementId, action.others)
+  return changeNames(session, action)
 }
 
 /**
- * Copies the decisions about a movement to the row that now counts. It happens when a payment was waiting and the new file has it approved or cancelled.
- * @param files - All the files, with the new one at the end.
- * @param edits - Decisions made before the new file.
- */
-function moveEdits(files: readonly SourceFile[], edits: Session['edits']): Session['edits'] {
-  const moved = { ...edits }
-  const newIds = new Set(listRows(files.slice(-1)).map(({ id }) => id))
-  for (const [copy, kept] of findDuplicates(listRows(files))) {
-    const edit = edits[copy]
-    // The other files did not change, so their decisions stay where they are
-    if (!edit || !newIds.has(kept)) continue
-    // The user recovered a waiting payment: that says nothing about one that is approved or cancelled
-    moved[kept] = { ...edit, exclusion: edit.exclusion === 'recover' ? null : edit.exclusion }
-  }
-  return moved
-}
-
-/**
- * Changes the decisions about some movements.
+ * Makes the session after a change of names, texts, defaults or saved rules.
  * @param session - Current session.
- * @param ids - Movements to change. The ones that do not exist are ignored.
- * @param changes - Decisions to change.
+ * @param action - A change that can be undone.
  */
-function editMovements(session: Session, ids: readonly string[], changes: Partial<Edit>): Session {
-  const known = new Set(listRows(session.files).map(({ id }) => id))
-  const edits = { ...session.edits }
-  let hasChanged = false
-  for (const id of ids) {
-    if (!known.has(id)) continue
-    const current = edits[id] ?? EMPTY_EDIT
-    const next = tidyEdit({ ...current, ...changes })
-    // Recovering what was excluded by hand goes back to how it was, and does not cancel the automatic exclusions
-    if (current.exclusion === 'exclude' && changes.exclusion === 'recover') next.exclusion = null
-    if (isSameEdit(current, next)) continue
-    edits[id] = next
-    hasChanged = true
-  }
-  return hasChanged ? { ...session, edits } : session
+function changeNames(session: Session, action: NameChange): Session {
+  if (action.type === 'loadRules') return loadRules(session, action.rules)
+  if (action.type === 'renameGroup') return renameGroup(session, action.from, action.to)
+  if (action.type === 'nameRows') return nameRows(session, action.ids, action.name, action.text)
+  if (action.type === 'addText') return addText(session, action.name, action.text)
+  if (action.type === 'removeText') return removeText(session, action.name, action.text)
+  if (action.type === 'setDefault') return setDefault(session, action.name, action.changes)
+  if (action.type === 'saveNames') return saveNames(session, action.names)
+  return forgetName(session, action.name)
 }
 
 /**
- * Removes the spaces around the texts. An empty answer is no answer, so the rule applies again.
- * @param edit - Decisions as the user wrote them.
+ * Prepares the session of the next month: settings and saved names, as they were saved.
+ * @param session - Session that ends.
  */
-function tidyEdit(edit: Edit): Edit {
-  return { ...edit, name: edit.name?.trim() || null, category: edit.category?.trim() || null, note: edit.note.trim() }
+function keepSettings(session: Session): Session {
+  const kept = session.names.flatMap((entry) => entry.saved.map((rule) => ({ ...rule, saved: [rule] })))
+  return { ...EMPTY_SESSION, settings: session.settings, names: kept }
 }
 
 /**
- * Compares two sets of decisions.
- * @param first - Decisions about a movement.
- * @param second - Decisions about the same movement.
+ * Lists the names that are saved with a different default or other texts.
+ * @param session - Current session.
  */
-function isSameEdit(first: Edit, second: Edit): boolean {
-  return first.name === second.name && first.category === second.category && first.owner === second.owner && first.note === second.note && first.exclusion === second.exclusion
+export function listChangedNames(session: Session): string[] {
+  return session.names.filter((entry) => findSavedState(entry) === 'changed').map(({ name }) => name)
 }

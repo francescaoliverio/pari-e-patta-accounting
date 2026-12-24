@@ -19,6 +19,7 @@ describe('isRecognized', () => {
   it.each([
     ['emp digital*77', 'emp', true],
     ['emporium', 'emp', true],
+    ['emp digital*77', '*77', true],
     ['tempo studio srl', 'emp', false],
     ['my emporium', 'emp', true],
     ['sumup *bar sunny', 'bar sunny', true],

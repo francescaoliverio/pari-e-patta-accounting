@@ -2,17 +2,30 @@ import { describe, expect, it } from 'vitest'
 import { FileError } from '../../src/core/file-error.ts'
 import { parseJson } from '../../src/core/json.ts'
 import { readSession, writeSession } from '../../src/core/session-file.ts'
-import type { Session } from '../../src/core/session.ts'
+import { EMPTY_HISTORY, sessionReducer } from '../../src/core/session.ts'
+import type { SavedSession } from '../../src/core/session-file.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
 
-const SESSION: Session = {
-  files: [
-    ingFile([{}], { id: '1', balanceRows: [{ line: 1, kind: 'opening', amount: -5 }], unreadable: [{ line: 9, reason: 'why', text: 'a;b' }] }),
-    satispayFile([{ balanceAfter: 0, note: ' two\tspaces ' }], { id: '2', holder: 'M' }),
-  ],
-  settings: { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: [], incomeCategories: { always: [], onlyPositive: [] } },
-  rules: [{ match: 'contains', text: 'bar', name: null, category: 'Bar', owner: '2' }],
-  edits: { '2:2': { name: null, category: 'Dinner', owner: 'F', note: '', exclusion: 'recover' } },
+const RULE = { name: 'Bar', category: 'Breakfast', owner: '2', exclude: false, recognizedBy: [{ match: 'contains', text: 'bar' }] } as const
+
+const FILES = [
+  ingFile([{}], { id: '1', balanceRows: [{ line: 1, kind: 'opening', amount: -5 }], unreadable: [{ line: 9, reason: 'why', text: 'a;b' }] }),
+  satispayFile([{ balanceAfter: 0, note: ' two\tspaces ' }], { id: '2', holder: 'M' }),
+]
+
+const SESSION: SavedSession = {
+  session: {
+    files: FILES,
+    settings: { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: [], incomeCategories: { always: [], onlyPositive: [] }, categories: ['Bar'] },
+    names: [{ ...RULE, saved: [{ ...RULE, owner: null }] }],
+    edits: {
+      '2:2': { name: null, category: 'Dinner', owner: 'F', note: '', exclusion: 'recover', lock: null },
+      '2:2/2': { name: 'Other', category: null, owner: null, note: '', exclusion: null, lock: { reason: 'by-hand' } },
+    },
+    splits: { '2:2': [-20] },
+  },
+  downloaded: [RULE],
+  period: { from: Temporal.PlainDate.from('2026-01-31'), to: null },
 }
 
 /** Saves the session, replaces one piece of the text and reads it back. */
@@ -24,18 +37,25 @@ const readChanged = (piece: string, replacement: string) => {
 
 describe('readSession', () => {
   it('gives back the same session, days included', () => {
-    const session = readSession(parseJson(writeSession(SESSION)))
-    expect(session).toEqual(SESSION)
-    expect(session.files[0]?.movements[0]?.date).toBeInstanceOf(Temporal.PlainDate)
+    const saved = readSession(parseJson(writeSession(SESSION)))
+    expect(saved).toEqual(SESSION)
+    expect(saved.session.files[0]?.movements[0]?.date).toBeInstanceOf(Temporal.PlainDate)
   })
 
   it('accepts an empty session', () => {
-    const empty: Session = { files: [], settings: null, rules: [], edits: {} }
-    expect(readSession(parseJson(writeSession(empty)))).toEqual(empty)
+    const { past, ...empty } = EMPTY_HISTORY
+    expect(readSession(parseJson(writeSession(EMPTY_HISTORY)))).toEqual(empty)
+    expect(past).toEqual([])
+  })
+
+  it('goes back to what was there before opening a session', () => {
+    const opened = sessionReducer(EMPTY_HISTORY, { type: 'open', saved: SESSION })
+    expect(opened.session).toBe(SESSION.session)
+    expect(sessionReducer(opened, { type: 'undo' }).session).toBe(EMPTY_HISTORY.session)
   })
 
   it.each([
-    ['"version":1', '"version":2', 'version'],
+    ['"version":2', '"version":1', 'version'],
     ['"2026-02-01"', '"2026-02-31"', 'files[0].movements[0].date'],
     ['"2026-02-01"', '"2026-02-01T10:00"', 'files[0].movements[0].date'],
     ['"amount":-120', '"amount":-1.5', 'files[0].movements[0].amount'],
@@ -51,8 +71,15 @@ describe('readSession', () => {
     ['"kind":"opening"', '"kind":"first"', 'balanceRows[0].kind'],
     ['"owner":"F"', '"owner":"both"', 'edits.2:2.owner'],
     ['"exclusion":"recover"', '"exclusion":true', 'edits.2:2.exclusion'],
-    ['"2:2"', '"2:7"', 'edits.2:7'],
-    ['"match":"contains"', '"match":"any"', 'rules[0].match'],
+    ['"2:2":{', '"2:7":{', 'edits.2:7'],
+    ['"2:2/2"', '"2:2/3"', 'edits.2:2/3'],
+    ['"lock":{"reason":"by-hand"}', '"lock":true', 'edits.2:2/2.lock'],
+    ['"reason":"by-hand"', '"reason":"x"', 'edits.2:2/2.lock.reason'],
+    ['[-20]', '[20]', 'splits.2:2 does not add up'],
+    ['[-20]', '[-120]', 'splits.2:2 does not add up'],
+    ['"2:2":[-20]', '"2:9":[-20]', 'splits.2:9 does not add up'],
+    ['"from":"2026-01-31"', '"from":"yesterday"', 'period.from'],
+    ['"match":"contains"', '"match":"any"', 'names[0].recognizedBy[0].match'],
     ['"excludedTexts":[]', '"excludedTexts":[""]', 'excludedTexts[0]'],
   ])('refuses a file where %s became %s', (piece, replacement, message) => {
     expect(readChanged(piece, replacement)).toThrow(FileError)
