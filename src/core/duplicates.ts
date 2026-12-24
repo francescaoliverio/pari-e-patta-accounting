@@ -1,4 +1,4 @@
-import { isApproved } from './kinds.ts'
+import { isApproved, isWaitingOrCancelled } from './kinds.ts'
 import type { FileRow } from './movement.ts'
 
 /**
@@ -8,8 +8,10 @@ import type { FileRow } from './movement.ts'
 export function findDuplicates(rows: readonly FileRow[]): Map<string, string> {
   const duplicates = new Map<string, string>()
   for (const copies of groupCopies(rows).values()) {
-    // A payment can be waiting in an old file and approved in a newer one: the approved row is the one that counts
-    const kept = copies.find(isApproved) ?? copies[0]
+    // A payment can be waiting in an old file and approved in a newer one: the approved row is the one that counts.
+    // One that was waiting can also be cancelled later. A status never seen before comes first, because the user must see it
+    const unknown = copies.find((copy) => !isApproved(copy) && !isWaitingOrCancelled(copy))
+    const kept = unknown ?? copies.find(isApproved) ?? copies.find(({ movement }) => movement.status === 'Annullato') ?? copies[0]
     for (const copy of copies) if (kept && copy !== kept) duplicates.set(copy.id, kept.id)
   }
   return duplicates

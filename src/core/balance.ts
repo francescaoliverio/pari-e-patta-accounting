@@ -27,7 +27,7 @@ function readIngBalance(file: SourceFile) {
 }
 
 /**
- * Satispay writes the balance after most of the movements, so the check goes from the oldest to the newest that has it.
+ * Satispay writes the balance after most of the movements, so the check goes from the oldest to the newest that has it. Some neighbors are swapped in the file: if they are the first two or the last two, the difference is not zero even if nothing is wrong.
  * @param movements - Movements from newest to oldest, like in the file.
  */
 function readSatispayBalance(movements: readonly Movement[]) {

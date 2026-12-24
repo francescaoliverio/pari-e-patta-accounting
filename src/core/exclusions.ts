@@ -1,4 +1,4 @@
-import { isInternal, isKnownKind, isNotApproved, isPersonTransfer } from './kinds.ts'
+import { isInternal, isKnownKind, isWaitingOrCancelled, isPersonTransfer } from './kinds.ts'
 import type { FileRow } from './movement.ts'
 import { normalizeText } from './text.ts'
 
@@ -19,7 +19,7 @@ export type ExclusionOptions = {
  * @param options - What the user wants to leave out.
  */
 export function findExclusion(row: FileRow, options: ExclusionOptions): Exclude<ExclusionReason, 'duplicate' | 'by-hand'> | null {
-  if (isNotApproved(row)) return 'not-approved'
+  if (isWaitingOrCancelled(row)) return 'not-approved'
   // Something never seen before is for the user to judge
   if (!isKnownKind(row)) return null
   if (isInternal(row)) return 'internal'

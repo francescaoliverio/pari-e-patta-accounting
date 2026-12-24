@@ -33,6 +33,14 @@ describe('checkBalance', () => {
     expect(checkBalance(file)).toEqual({ opening: 1000, moved: 500, closing: 1500, difference: 0 })
   })
 
+  it('does not count a cancelled movement, even if it has a balance', () => {
+    const file = satispayFile([
+      { amount: -100, balanceAfter: 900 },
+      { amount: -300, balanceAfter: 1000, status: 'Annullato' },
+    ])
+    expect(checkBalance(file)).toEqual({ opening: 1000, moved: -100, closing: 900, difference: 0 })
+  })
+
   it('works with a single balance, and gives up without any', () => {
     expect(checkBalance(satispayFile([{ amount: -100, balanceAfter: 0 }]))).toEqual({ opening: 100, moved: -100, closing: 0, difference: 0 })
     expect(checkBalance(satispayFile([{}]))).toBeNull()

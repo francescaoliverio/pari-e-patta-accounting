@@ -5,7 +5,7 @@ import type { FileRow, Person, Source } from './movement.ts'
 type Total = { count: number; cents: number }
 
 /** Where the money of an account went. Every movement is in exactly one of the totals. */
-export type AccountSummary = { holder: Person; source: Source; income: Total; expenses: Total; excluded: Map<ExclusionReason, Total> }
+export type AccountSummary = { holder: Person; source: Source; moneyIn: Total; moneyOut: Total; excluded: Map<ExclusionReason, Total> }
 
 /**
  * Adds up the movements of each account.
@@ -22,8 +22,8 @@ export function summarizeAccounts(rows: readonly (FileRow & { reason: ExclusionR
       {
         holder: first.file.holder,
         source: first.file.source,
-        income: addUp(included.filter(({ movement }) => movement.amount > 0)),
-        expenses: addUp(included.filter(({ movement }) => movement.amount <= 0)),
+        moneyIn: addUp(included.filter(({ movement }) => movement.amount > 0)),
+        moneyOut: addUp(included.filter(({ movement }) => movement.amount <= 0)),
         excluded,
       },
     ]

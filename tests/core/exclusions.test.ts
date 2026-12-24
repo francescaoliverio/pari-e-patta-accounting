@@ -45,16 +45,20 @@ describe('findExclusion', () => {
     expect(ing(TOP_UP)).toBe('internal')
     expect(ing({ ...TOP_UP, description: 'Creditor id. X Satispay Europe S.A. Id Mandato 1 Altro' })).toBeNull()
     expect(ing({ ...TOP_UP, name: 'Luce Chiara SPA' })).toBeNull()
+    expect(ing({ ...TOP_UP, type: 'Pagamento Carta' })).toBeNull()
+    expect(ing({ ...TOP_UP, name: 'SATISPAY EUROPE S.A.', description: TOP_UP.description.toUpperCase() })).toBe('internal')
   })
 
   it('excludes the transfer from Satispay to the bank', () => {
     expect(ing({ type: 'Accredito Bonifico', name: 'SATISPAY EUROPE S.A.', amount: 500 })).toBe('internal')
+    expect(ing({ type: 'Accredito Bonifico', name: 'Satispay', amount: 500 })).toBe('internal')
     expect(ing({ type: 'Accredito Bonifico', name: 'Satispayer Rossi', amount: 500 })).toBeNull()
   })
 
   it.each(['Ada Neri', 'NERI ADA', 'rossi  bianca'])('excludes transfers with %s', (name) => {
     expect(ing({ type: 'Bonifico In Uscita', name })).toBe('between-us')
     expect(ing({ type: 'Accredito Bonifico', name })).toBe('between-us')
+    expect(ing({ type: 'Accredito Bonifico Estero', name })).toBe('between-us')
     expect(satispay({ type: 'a una Persona', name })).toBe('between-us')
     expect(satispay({ type: 'da una Persona', name })).toBe('between-us')
   })
@@ -74,6 +78,9 @@ describe('findExclusion', () => {
     expect(satispay({ note: 'per affitto casa' })).toBe('excluded-text')
     expect(satispay({ name: 'Affitto Casa Srl' })).toBe('excluded-text')
     expect(satispay({ note: 'affitto' })).toBeNull()
+    expect(ing({ type: 'Giroconto', description: 'affitto casa' })).toBe('excluded-text')
+    expect(ing({ type: 'Accredito Stipendio/Pensione', description: 'affitto casa' })).toBe('excluded-text')
+    expect(satispay({ note: 'Caffe\u0300' }, { names: [], texts: ['CAFFÈ'] })).toBe('excluded-text')
   })
 
   it('ignores empty names and texts, which would match everything', () => {
@@ -83,6 +90,6 @@ describe('findExclusion', () => {
   it('leaves unknown types and statuses in, whatever the texts say', () => {
     expect(ing({ type: 'Causale Mai Vista', description: 'affitto casa' })).toBeNull()
     expect(satispay({ status: 'Stato Nuovo', type: 'Dalla Banca' })).toBeNull()
-    expect(satispay({ status: '' })).toBeNull()
+    expect(satispay({ status: '', type: 'Dalla Banca' })).toBeNull()
   })
 })

@@ -29,6 +29,8 @@ describe('findUnmatchedTransfers', () => {
     const day = Temporal.PlainDate.from('2026-02-01')
     const received = { type: 'Accredito Bonifico', name: 'Satispay Europe S.A.', amount: 3000, date: day }
     expect(unmatched(ingFile([received]), satispayFile([{ type: 'Verso la Banca', amount: -3000, date: day }]))).toEqual([])
+    expect(unmatched(satispayFile([{ type: 'Verso la Banca', amount: -3000, date: day }]))).toEqual(['2:2'])
+    expect(unmatched(ingFile([received]))).toEqual(['1:2'])
   })
 
   it('uses each transfer once, also with the same amount every week', () => {
@@ -36,6 +38,11 @@ describe('findUnmatchedTransfers', () => {
     expect(unmatched(bank, satispayFile([topUp('2026-02-15'), topUp('2026-02-08'), topUp('2026-02-01')]))).toEqual([])
     // One is missing: which one cannot be known for sure
     expect(unmatched(bank, satispayFile([topUp('2026-02-15'), topUp('2026-02-01')]))).toHaveLength(1)
+  })
+
+  it('leaves alone as few as possible, and lists them by date', () => {
+    expect(unmatched(ingFile([debit('2026-02-01'), debit('2026-02-05')]), satispayFile([topUp('2026-02-08'), topUp('2026-02-06')]))).toEqual([])
+    expect(unmatched(ingFile([debit('2026-02-09', -1), debit('2026-02-01', -2)]), satispayFile([topUp('2026-02-05', 3)]))).toEqual(['1:3', '2:2', '1:2'])
   })
 
   it('does not match other amounts, other people or two rows of the same account', () => {

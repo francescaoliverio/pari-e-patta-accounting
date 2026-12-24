@@ -17,12 +17,13 @@ describe('findDuplicates', () => {
     expect(findDuplicates(listRows(files))).toEqual(new Map([['2:2', '1:2']]))
   })
 
-  it.each([{ date: NEXT_DAY }, { bookedOn: NEXT_DAY }, { amount: -121 }, { description: 'Carta presso Bar Porto' }])('keeps rows that differ in %o', (change) => {
+  it.each([{ date: NEXT_DAY }, { bookedOn: NEXT_DAY }, { amount: -121 }, { type: 'Giroconto' }, { description: 'Carta presso Bar Porto' }])('keeps rows that differ in %o', (change) => {
     expect(findDuplicates(listRows([ingFile([{}], { id: '1' }), ingFile([change], { id: '2' })])).size).toBe(0)
   })
 
   it('keeps the same row in the accounts of two people', () => {
     expect(findDuplicates(listRows([ingFile([{}], { id: '1', holder: 'F' }), ingFile([{}], { id: '2', holder: 'M' })])).size).toBe(0)
+    expect(findDuplicates(listRows([satispayFile([{}], { id: '1', holder: 'F' }), satispayFile([{}], { id: '2', holder: 'M' })])).size).toBe(0)
   })
 
   it('recognizes Satispay rows by id, whatever else is in them', () => {
@@ -33,6 +34,23 @@ describe('findDuplicates', () => {
   it('keeps the approved row when the older file still says that it is waiting', () => {
     const files = [satispayFile([{ status: 'In corso' }], { id: '1' }), satispayFile([{}], { id: '2' })]
     expect(findDuplicates(listRows(files))).toEqual(new Map([['1:2', '2:2']]))
+  })
+
+  it('keeps a status never seen before, in any order, so that the user sees it', () => {
+    const [waiting, approved, unknown] = [{ status: 'In corso' }, {}, { status: 'Stato Nuovo' }]
+    const files = [satispayFile([approved], { id: '1' }), satispayFile([unknown], { id: '2' }), satispayFile([waiting], { id: '3' })]
+    expect(findDuplicates(listRows(files))).toEqual(
+      new Map([
+        ['1:2', '2:2'],
+        ['3:2', '2:2'],
+      ]),
+    )
+  })
+
+  it('keeps the first of two copies that are both approved or both waiting', () => {
+    expect(findDuplicates(listRows([satispayFile([{}], { id: '1' }), satispayFile([{}], { id: '2' })]))).toEqual(new Map([['2:2', '1:2']]))
+    const waiting = [{ status: 'In corso' }]
+    expect(findDuplicates(listRows([satispayFile(waiting, { id: '1' }), satispayFile(waiting, { id: '2' })]))).toEqual(new Map([['2:2', '1:2']]))
   })
 
   it('finds every row of a file imported twice, and only the shared ones of overlapping files', () => {

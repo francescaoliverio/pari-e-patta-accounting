@@ -15,7 +15,7 @@ const SATISPAY_TYPES = new Set([...SATISPAY_INTERNAL_TYPES, ...SATISPAY_PERSON_T
 
 /** `null` is the status of ING, which has none. */
 const FINAL_STATUSES = new Set([null, 'Approvato'])
-const OTHER_STATUSES = new Set<string | null>(['In corso', 'Annullato'])
+const WAITING_OR_CANCELLED = new Set<string | null>(['In corso', 'Annullato'])
 
 /**
  * Tells whether the money really moved.
@@ -29,8 +29,8 @@ export function isApproved(row: FileRow): boolean {
  * Tells whether the movement is waiting or was cancelled. An unknown status is neither this nor approved.
  * @param row - Movement of any source.
  */
-export function isNotApproved(row: FileRow): boolean {
-  return OTHER_STATUSES.has(row.movement.status)
+export function isWaitingOrCancelled(row: FileRow): boolean {
+  return WAITING_OR_CANCELLED.has(row.movement.status)
 }
 
 /**
@@ -39,7 +39,7 @@ export function isNotApproved(row: FileRow): boolean {
  */
 export function isKnownKind(row: FileRow): boolean {
   const types = row.file.source === 'ing' ? ING_TYPES : SATISPAY_TYPES
-  return types.has(row.movement.type) && (isApproved(row) || isNotApproved(row))
+  return types.has(row.movement.type) && (isApproved(row) || isWaitingOrCancelled(row))
 }
 
 /**
@@ -57,7 +57,12 @@ export function isPersonTransfer(row: FileRow): boolean {
  */
 export function isTopUpFromBank(row: FileRow): boolean {
   const { file, movement } = row
-  return file.source === 'ing' && movement.type === 'Addebito Diretto' && movement.name === 'Satispay Europe S.A.' && movement.description.includes("Ricarica dell'app Satispay")
+  return (
+    file.source === 'ing' &&
+    movement.type === 'Addebito Diretto' &&
+    normalizeText(movement.name) === 'satispay europe s.a.' &&
+    normalizeText(movement.description).includes("ricarica dell'app satispay")
+  )
 }
 
 /**
@@ -66,7 +71,7 @@ export function isTopUpFromBank(row: FileRow): boolean {
  */
 export function isWithdrawalToBank(row: FileRow): boolean {
   const { file, movement } = row
-  return file.source === 'ing' && ING_INCOMING_TRANSFERS.has(movement.type) && normalizeText(movement.name).startsWith('satispay ')
+  return file.source === 'ing' && ING_INCOMING_TRANSFERS.has(movement.type) && /^satispay\b/.test(normalizeText(movement.name))
 }
 
 /**
