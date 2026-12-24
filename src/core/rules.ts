@@ -22,7 +22,7 @@ export type Rule = {
 export type RuleSet = { rules: Rule[]; collisions: string[] }
 
 /** The old program kept this at the end of some names. */
-const CONTACTLESS_ENDING = / - transazione c-less$/
+const CONTACTLESS_ENDING = /(?:^| )- transazione c-less$/
 
 /**
  * Checks the rules loaded from a file, in the current format or in the one of the old program.
@@ -30,7 +30,12 @@ const CONTACTLESS_ENDING = / - transazione c-less$/
  */
 export function readRules(value: unknown): RuleSet {
   const content = readObject(value, 'The rules file')
-  return Array.isArray(content['rules']) ? { rules: readList(content['rules'], 'rules', readRule), collisions: [] } : readOldRules(content)
+  const keys = Object.keys(content).filter((key) => !key.startsWith('_'))
+  if (keys.length === 0) throw new FileError('The rules file is empty')
+  if (!('rules' in content)) return readOldRules(content)
+  const others = keys.filter((key) => key !== 'rules')
+  if (others.length > 0) throw new FileError(`Next to rules there should be nothing else, but there is ${others.map((key) => `"${key}"`).join(', ')}`)
+  return { rules: readList(content['rules'], 'rules', readRule), collisions: [] }
 }
 
 /**

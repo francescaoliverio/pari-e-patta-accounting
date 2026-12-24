@@ -46,18 +46,40 @@ describe('readRules', () => {
   })
 
   it('names the wrong old entries', () => {
-    const old = { good: { nome_contabile: null, causale: null, di: null }, first: { nome_contabile: 'A', causale: 'B', di: 'both' }, second: 5, ' - transazione c-less': {} }
-    expect(() => readRules(old)).toThrow(/^"first"\.di .*\n"second" should be an object\n" - transazione c-less"/)
+    const old = {
+      good: { nome_contabile: null, causale: null, di: null },
+      first: { nome_contabile: 'A', causale: 'B', di: 'both' },
+      second: 5,
+      ' - transazione c-less': { nome_contabile: null, causale: null, di: null },
+    }
+    expect(() => readRules(old)).toThrow(/^"first"\.di .*\n"second" should be an object\n" - transazione c-less" has no name to look for$/)
   })
 
-  it.each([null, [], 'x', { people: { F: [] } }])('refuses %j', (value) => {
+  it.each([
+    [null, 'should be an object'],
+    [[], 'should be an object'],
+    [{}, 'empty'],
+    [{ rules: { a: 1 } }, 'rules should be a list'],
+    [{ rules: [BAR], 'bar sport': {} }, 'there is "bar sport"'],
+    [{ people: { F: [] } }, '"people"'],
+  ])('refuses %j and explains why', (value, message) => {
     expect(() => readRules(value)).toThrow(FileError)
+    expect(() => readRules(value)).toThrow(message)
+  })
+
+  it('compares old names like all the others, and asks for the name when two entries disagree on it', () => {
+    const answers = { causale: 'Bar', di: '2' }
+    const old = { 'BAR  Sport': { nome_contabile: 'Bar Sport', ...answers }, 'bar sport': { nome_contabile: 'Bar', ...answers }, bar_sport: { nome_contabile: 'Bar', ...answers } }
+    expect(readRules(old).rules.map(({ text, name }) => [text, name])).toEqual([
+      ['bar sport', null],
+      ['bar_sport', 'Bar'],
+    ])
   })
 })
 
 describe('findRule', () => {
   it('compares the whole name or a part of it, whatever the case', () => {
-    expect(findRule('BAR SPORT', [SHOP, BAR])).toBe(BAR)
+    expect(findRule('BAR  SPORT', [SHOP, BAR])).toBe(BAR)
     expect(findRule('Bar Sport 2', [SHOP, BAR])).toBeNull()
     expect(findRule('My ONLINE shop', [BAR, SHOP])).toBe(SHOP)
     expect(findRule('', [BAR, SHOP])).toBeNull()
