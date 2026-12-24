@@ -6,7 +6,7 @@ import { normalizeText } from './text.ts'
 /** Whose expense it is, with the values of the column "Di" in the sheet. `2` means both. */
 export type Owner = Person | '2'
 
-const OWNERS: readonly Owner[] = ['F', 'M', '2']
+export const OWNERS: readonly Owner[] = ['F', 'M', '2']
 
 /** What to write for the movements of a shop or a person. `null` means that the user is asked every time. */
 export type Rule = {
