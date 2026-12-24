@@ -1,0 +1,15 @@
+DATA CONTABILE;DATA VALUTA;USCITE;ENTRATE;CAUSALE;DESCRIZIONE OPERAZIONE
+31/01/2026;;;+1.000,00;;Saldo iniziale
+02/02/2026;30/01/2026;-58,39;;Pagamento Carta;Operazione carta ****0000 del 30/01/2026 presso MERCATO 24 - Transazione C-less
+02/02/2026;01/02/2026;-1,20;;Pagamento Carta;Operazione carta ****0000 del 01/02/2026 presso Bar Sport
+02/02/2026;01/02/2026;-1,20;;Pagamento Carta;Operazione carta ****0000 del 01/02/2026 presso Bar Sport
+03/02/2026;03/02/2026;-650,00;;Bonifico In Uscita;Bonifico A favore di Claudia Bianchi IBAN beneficiario IT00X0000000000000000000000 Note: affitto; febbraio
+04/02/2026;04/02/2026;;+1.035,00;Accredito Stipendio/Pensione;Anagrafica Ordinante DITTA INVENTATA SRL Note: stipendio gennaio
+05/02/2026;05/02/2026;;+20,00;Accredito Bonifico;Anagrafica Ordinante Bianca Rossi Note: cena
+05/02/2026;05/02/2026;;+30,00;Accredito Bonifico Estero;Anagrafica Ordinante Zoé Dupont Note: 
+06/02/2026;06/02/2026;-50,00;;Addebito Diretto;Creditor id. IT00ZZZ0000000000000001 Satispay Europe S.A. Id Mandato 0001 Ricarica dell'app Satispay
+09/02/2026;07/02/2026;-29,90;;Addebito Diretto;Creditor id. IT00ZZZ0000000000000002 Luce Chiara SPA Id Mandato 0002 Rif. bolletta 12
+10/02/2026;10/02/2026;-100,00;;Giroconto;Giroconto verso conto deposito
+10/02/2026;31/02/2026;-9,99;;Pagamento Carta;Operazione carta presso Giorno Sbagliato
+10/02/2026;10/02/2026;-3,00;;Causale Mai Vista;Qualcosa di nuovo
+28/02/2026;;;+1.191,31;;Saldo finale
