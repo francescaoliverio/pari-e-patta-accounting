@@ -4,6 +4,8 @@ import { readNames, writeNames } from '../../src/core/names-file.ts'
 import { findSavedState, listSavedRules } from '../../src/core/names.ts'
 import { readSession, writeSession } from '../../src/core/session-file.ts'
 import { listChangedNames } from '../../src/core/session.ts'
+import { countTaken, resolveName } from '../../src/core/session-names.ts'
+import { listSessionRows } from '../../src/core/session-rows.ts'
 import { ingFile } from '../support/files.ts'
 import { nameRule, rowOf, run, shops, showAnswers, startWith } from '../support/session.ts'
 
@@ -248,4 +250,49 @@ it('the movements that join a name with "Exclude" are excluded too, and come bac
   const history = run(startWith([ingFile(shops('Bar Sunny', 'Rent'))], [BAR, nameRule('Rent', 'rent', { exclude: true })]), { type: 'renameGroup', from: 'Bar Sunny', to: 'Rent' })
   expect(rowOf(history, '1:2')).toMatchObject({ reason: 'by-default', answers: { category: 'Bar', owner: '2' } })
   expect(rowOf(run(history, { type: 'setDefault', name: 'Rent', changes: { exclude: false } }), '1:2').state).toBe('ready')
+})
+
+describe('countTaken', () => {
+  const history = run(startWith([ingFile(shops('EMP DIGITAL', 'EMPORIUM', 'EMPORIUM', 'TEMPO STUDIO', 'EMP TWO'))], [nameRule('Emporium', 'emporium')]), {
+    type: 'edit',
+    ids: ['1:6'],
+    changes: { name: 'Mine' },
+  })
+
+  it.each([
+    ['contains', ' EMP', 1],
+    ['contains', 'emporium', 2],
+    ['exact', 'emporium', 2],
+    ['exact', 'emp', 0],
+    ['contains', 'mpo', 0],
+    ['contains', ' ', 0],
+  ] as const)('says how many movements a text really takes: %s "%s" takes %i', (match, text, count) => {
+    expect(countTaken(history.session, { match, text })).toBe(count)
+    const named = run(history, { type: 'nameRows', ids: [], name: 'New', text: { match, text } })
+    expect(showAnswers(named).filter((answers) => answers.startsWith('New,'))).toHaveLength(count)
+  })
+})
+
+it('resolveName gives the name in use, whatever its capitals and spaces', () => {
+  const { session } = startWith([ingFile(shops('Bar Sunny', 'Market 2'))], [nameRule('The Sun', 'bar sunny')])
+  expect(resolveName(session, ' the  sun ')).toEqual({ name: 'The Sun', isUsed: true })
+  expect(resolveName(session, 'MARKET 2')).toEqual({ name: 'Market 2', isUsed: true })
+  expect(resolveName(session, ' New  one ')).toEqual({ name: 'New one', isUsed: false })
+})
+
+it('keeps a movement excluded when its name joins one that is not', () => {
+  const start = startWith([ingFile([{ name: 'Rent' }, { name: 'Bar Sunny' }])], [nameRule('Rent', 'rent', { exclude: true }), nameRule('Bar Sunny', 'bar', { category: 'Bar', owner: '2' })])
+  const { session } = run(start, { type: 'renameGroup', from: 'Rent', to: 'Bar Sunny' })
+  expect(listSessionRows(session).map(({ answers, reason }) => [answers.name, reason])).toEqual([
+    ['Bar Sunny', 'by-hand'],
+    ['Bar Sunny', null],
+  ])
+})
+
+it('counts a movement again when a wrong text is taken away from an excluded name', () => {
+  const start = startWith([ingFile([{ name: 'Market 24' }])], [nameRule('Rent', 'rent', { exclude: true }), nameRule('Market 24', 'market 24', { category: 'Groceries', owner: '2' })])
+  const text = { match: 'exact', text: 'market 24' } as const
+  const excluded = run(start, { type: 'addText', name: 'Rent', text })
+  expect(listSessionRows(excluded.session).map(({ reason }) => reason)).toEqual(['by-default'])
+  expect(listSessionRows(run(excluded, { type: 'removeText', name: 'Rent', text }).session).map(({ reason }) => reason)).toEqual([null])
 })

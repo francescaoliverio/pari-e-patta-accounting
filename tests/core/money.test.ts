@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountFromNumber, formatAmount, parseAmount } from '../../src/core/money.ts'
+import { amountFromNumber, formatAmount, parseAmount, parseTypedAmount } from '../../src/core/money.ts'
 import { createRandom } from '../support/random.ts'
 
 describe('parseAmount', () => {
@@ -86,5 +86,27 @@ describe('formatAmount', () => {
       expect(parseAmount(formatAmount(cents))).toBe(cents)
       expect(amountFromNumber(cents / 100)).toBe(cents)
     }
+  })
+})
+
+describe('parseTypedAmount', () => {
+  it.each([
+    ['18.99', 1899],
+    [' 18,99 ', 1899],
+    ['18', 1800],
+    ['18.9', 1890],
+    ['0,01', 1],
+    ['0', 0],
+    ['1.234', null],
+    ['1.234,50', null],
+    ['-5', null],
+    ['+5', null],
+    ['5.', null],
+    [',5', null],
+    ['1e3', null],
+    ['', null],
+    ['99999999999999999999', null],
+  ])('reads "%s" as %s', (text, cents) => {
+    expect(parseTypedAmount(text)).toBe(cents)
   })
 })

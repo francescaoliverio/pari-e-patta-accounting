@@ -18,6 +18,16 @@ export function parseAmount(text: string): number | null {
 }
 
 /**
+ * Reads an amount written by the user, such as `18.99` or `18,99`. Returns cents, or `null` if the text is anything else. Three decimals are refused: they could be thousands.
+ * @param text - Amount without sign.
+ */
+export function parseTypedAmount(text: string): number | null {
+  const { whole, decimals = '' } = /^(?<whole>\d+)(?:[.,](?<decimals>\d{1,2}))?$/.exec(text.trim())?.groups ?? {}
+  const cents = Number(`${whole}${decimals.padEnd(2, '0')}`)
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
+/**
  * Converts an amount in euros to cents. Returns `null` if it is not close to a whole cent.
  * @param euros - Amount as saved in a spreadsheet, such as `-12.34`.
  */
