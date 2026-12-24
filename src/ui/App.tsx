@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { areSameRules, listSavedRules } from '../core/names.ts'
 import { listSessionRows } from '../core/session-rows.ts'
 import styles from './App.module.css'
@@ -7,8 +7,8 @@ import { useFileActions } from './files/useFileActions.ts'
 import { Icon } from './controls/icons/Icon.tsx'
 import { useStrayDrops } from './files/useStrayDrops.ts'
 import { Header } from './Header.tsx'
-import { SAVE_LABELS } from './labels.ts'
-import { TrialMovements } from './TrialMovements.tsx'
+import { SAVE_LABELS, type Message } from './labels.ts'
+import { MovementsScreen } from './movements/MovementsScreen.tsx'
 import { useSession } from './useSession.ts'
 
 /** The whole app: the header and one of the two screens. */
@@ -17,13 +17,12 @@ export function App() {
   const { history, dispatch, saveState, clearCount } = tools
   const { session, past } = history
   const [screen, setScreen] = useState<'files' | 'movements'>(session.files.length > 0 ? 'movements' : 'files')
-  // The number makes a repeated message new, or a screen reader would not say it again
-  const [message, setMessage] = useState({ number: 0, text: '' })
+  const [message, setMessage] = useState<Message>({ number: 0, text: '' })
   const main = useRef<HTMLElement>(null)
   const rows = useMemo(() => listSessionRows(session), [session])
 
   /** Shows a message and has it read aloud. */
-  const announce = (text: string) => setMessage(({ number }) => ({ number: number + 1, text }))
+  const announce = useCallback((text: string) => setMessage(({ number }) => ({ number: number + 1, text })), [])
   const actions = useFileActions({ dispatch, announce, clearCount })
   useStrayDrops()
 
@@ -73,7 +72,7 @@ export function App() {
         {screen === 'files' ? (
           <FilesScreen tools={tools} rows={rows} actions={actions} announce={announce} onGo={() => setScreen('movements')} />
         ) : (
-          <TrialMovements history={history} rows={rows} dispatch={dispatch} announce={announce} />
+          <MovementsScreen history={history} rows={rows} dispatch={dispatch} announce={announce} message={message} onFiles={() => setScreen('files')} />
         )}
       </main>
       <output className="visually-hidden">

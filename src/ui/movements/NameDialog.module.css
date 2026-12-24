@@ -1,0 +1,84 @@
+@layer components {
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+
+    & label {
+      color: var(--color-text-strong);
+      font-weight: 600;
+    }
+
+    & input {
+      flex: 1;
+      min-inline-size: 0;
+    }
+  }
+
+  /* It keeps its line also when it is empty, so that nothing moves while the user writes */
+  .hint {
+    min-block-size: 1lh;
+    font-size: var(--text-s);
+  }
+
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-control);
+  }
+
+  .texts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .text {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    padding-inline-start: var(--space-3);
+    border-radius: var(--round);
+    background: var(--color-field);
+    font-size: var(--text-s);
+    overflow-wrap: anywhere;
+
+    & button {
+      min-inline-size: var(--size-small);
+      min-block-size: var(--size-small);
+
+      &:hover {
+        background: var(--color-card);
+      }
+    }
+  }
+
+  .add button[aria-pressed='true'] {
+    background: var(--color-action);
+    color: var(--color-on-action);
+
+    /* The usual ring would not be seen on violet */
+    &:focus-visible {
+      outline-color: var(--color-on-action);
+    }
+  }
+
+  .end {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

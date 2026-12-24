@@ -1,10 +1,13 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import type { Message } from '../labels.ts'
 import styles from './Dialog.module.css'
 import { IconButton } from './IconButton.tsx'
 
 type Props = {
   title: string
+  /** Last thing that was said. With the dialog open, what is outside it is not read. */
+  message?: Message
   /** There is nothing to press inside, so the text itself must be reachable to scroll it with the keyboard. */
   isText?: boolean
   onClose: () => void
@@ -12,7 +15,7 @@ type Props = {
 }
 
 /** Modal window. The browser keeps the focus inside, closes it with Esc or with a click outside, and gives the focus back. It is open as long as it is on the page. */
-export function Dialog({ title, isText = false, onClose, children }: Props) {
+export function Dialog({ title, message, isText = false, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -50,6 +53,11 @@ export function Dialog({ title, isText = false, onClose, children }: Props) {
       <div className={styles.body} tabIndex={isText ? 0 : undefined} role={isText ? 'group' : undefined} aria-labelledby={isText ? titleId : undefined}>
         {children}
       </div>
+      {message && (
+        <output className="visually-hidden">
+          <span key={message.number}>{message.text}</span>
+        </output>
+      )}
     </dialog>
   )
 }

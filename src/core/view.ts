@@ -24,7 +24,9 @@ export type View = {
 /** Part of the view that chooses the movements. */
 export type Filters = Pick<View, 'state' | 'holder' | 'owner' | 'source'>
 
-export const FIRST_VIEW: View = { state: 'all', holder: 'all', owner: 'all', source: 'all', search: '', groupBy: 'name', sortBy: 'date' }
+export const NO_FILTERS: Filters = { state: 'all', holder: 'all', owner: 'all', source: 'all' }
+
+export const FIRST_VIEW: View = { ...NO_FILTERS, search: '', groupBy: 'name', sortBy: 'date' }
 
 /** Movements that are together on the page. */
 export type Group = {
@@ -41,6 +43,16 @@ export type Group = {
 export type Places = ReadonlyMap<string, Row>
 
 const NAME_ORDER = new Intl.Collator('it')
+
+/**
+ * Tells whether some filters or some days are chosen. The search is not a filter.
+ * @param filters - Chosen filters.
+ * @param period - Chosen days.
+ */
+export function hasFilters(filters: Filters, period: Period): boolean {
+  const { state, holder, owner, source } = filters
+  return [state, holder, owner, source].some((choice) => choice !== 'all') || period.from !== null || period.to !== null
+}
 
 /**
  * Remembers where the movements are, so that they do not move when they change.
