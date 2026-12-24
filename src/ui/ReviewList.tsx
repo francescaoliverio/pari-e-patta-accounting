@@ -1,8 +1,9 @@
 import { useState, type Ref } from 'react'
 import { groupByName, type Group } from '../core/groups.ts'
 import type { Row } from '../core/row.ts'
-import { AnswerFields, type Draft } from './AnswerFields.tsx'
+import { AnswerFields } from './AnswerFields.tsx'
 import { Disclosure } from './Disclosure.tsx'
+import { findSharedAnswers, type Draft } from './draft.ts'
 import { showCount } from './labels.ts'
 import { MovementItem, type OnEdit } from './MovementItem.tsx'
 
@@ -15,7 +16,7 @@ export function ReviewList({ rows, headingRef, onEdit }: { rows: readonly Row[];
       </h2>
       <ul>
         {groupByName(rows).map((group) => (
-          <li key={group.rows[0]?.id}>
+          <li key={group.key}>
             <ReviewGroup group={group} onEdit={onEdit} />
           </li>
         ))}
@@ -46,7 +47,7 @@ function ReviewGroup({ group, onEdit }: { group: Group<Row>; onEdit: OnEdit }) {
             setDraft({})
           }}
         >
-          <AnswerFields answers={sharedAnswers(rows)} draft={draft} onDraft={setDraft} />
+          <AnswerFields answers={findSharedAnswers(rows)} draft={draft} onDraft={setDraft} />
           <button type="submit">Save for all {rows.length}</button>
         </form>
       )}
@@ -59,20 +60,4 @@ function ReviewGroup({ group, onEdit }: { group: Group<Row>; onEdit: OnEdit }) {
       </Disclosure>
     </>
   )
-}
-
-/**
- * Finds the answers that are the same in all the movements. The others are shown empty.
- * @param rows - Movements of a group.
- */
-function sharedAnswers(rows: readonly Row[]): Row['answers'] {
-  const [first] = rows
-  /** Tells whether all the movements have the same answer. */
-  const isShared = (key: keyof Row['answers']) => rows.every(({ answers }) => answers[key] === first?.answers[key])
-  return {
-    name: first && isShared('name') ? first.answers.name : '',
-    category: first && isShared('category') ? first.answers.category : '',
-    owner: first && isShared('owner') ? first.answers.owner : null,
-    note: '',
-  }
 }

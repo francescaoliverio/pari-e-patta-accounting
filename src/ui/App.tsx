@@ -24,19 +24,22 @@ import { SheetBlocks } from './SheetBlocks.tsx'
 /** Bare page to try the whole path, from the files to the rows for the sheet. */
 export function App() {
   const [history, dispatch] = useReducer(sessionReducer, EMPTY_HISTORY)
-  const [messages, setMessages] = useState<string[]>([])
+  // The number makes a repeated message new, or a screen reader would not say it again
+  const [messages, setMessages] = useState<{ number: number; lines: string[] }>({ number: 0, lines: [] })
+  /** Changes when the movements become those of another session, so that no unsaved answer moves to them. */
+  const [sessionNumber, setSessionNumber] = useState(0)
+  const lastTask = useRef(Promise.resolve())
   const reviewHeading = useRef<HTMLHeadingElement>(null)
   const { session, past } = history
   const rows = listSessionRows(session)
   const toReview = rows.filter(({ state }) => state === 'review')
 
-  /** Runs something that can fail because of a file, and shows how it went. */
-  const run = async (task: () => Promise<string[]>) => {
-    try {
-      setMessages(await task())
-    } catch (error) {
-      setMessages(describeError(error))
-    }
+  /** Shows messages and has them read aloud. */
+  const announce = (lines: string[]) => setMessages(({ number }) => ({ number: number + 1, lines }))
+
+  /** Runs something that can fail because of a file, after what is already running, and shows how it went. */
+  const run = (task: () => Promise<string[]>) => {
+    lastTask.current = lastTask.current.then(task).catch(describeError).then(announce)
   }
 
   /** Imports the good files, and says what is wrong with the others. */
@@ -70,6 +73,7 @@ export function App() {
   /** Replaces everything with a saved session. */
   const openSession = async (file: File) => {
     dispatch({ type: 'open', session: readSession(parseJson(decodeText(await file.bytes()))) })
+    setSessionNumber((number) => number + 1)
     return ['Session opened']
   }
 
@@ -81,12 +85,34 @@ export function App() {
 
   /** Changes some movements. */
   const editMovements: OnEdit = (ids, changes) => {
+    const action = { type: 'edit', ids, changes } as const
+    if (sessionReducer(history, action) === history) {
+      announce(['Nothing to save'])
+      return
+    }
+    const focused = document.activeElement
     flushSync(() => {
-      dispatch({ type: 'edit', ids, changes })
-      setMessages([`${showCount(ids.length, 'movement')} saved`])
+      dispatch(action)
+      announce([`${showCount(ids.length, 'movement')} saved`])
     })
     // A saved movement can leave its list with the button that had the focus: go on from the title of the list to review
-    if (document.activeElement === document.body) reviewHeading.current?.focus({ preventScroll: true })
+    if (focused && !focused.isConnected) reviewHeading.current?.focus({ preventScroll: true })
+  }
+
+  /** Goes back by one change. */
+  const undo = () => {
+    dispatch({ type: 'undo' })
+    if (past.at(-1)?.files[0] !== session.files[0]) setSessionNumber((number) => number + 1)
+    announce([past.length > 0 ? 'Last change undone' : 'Nothing to undo'])
+  }
+
+  /** Forgets everything, after a confirmation. */
+  const clear = () => {
+    if (!confirm('Clear everything? This cannot be undone.')) return
+    run(async () => {
+      dispatch({ type: 'clear' })
+      return ['Session cleared']
+    })
   }
 
   return (
@@ -94,41 +120,28 @@ export function App() {
       <h1 lang="it">Pari e patta</h1>
       <p>Trial page. Files are read in this browser and never sent anywhere. Nothing is kept when you close the page, unless you save the session.</p>
       <ImportForm
-        onImport={(files, holder) => void run(() => importFiles(files, holder))}
-        onSettings={(file) => void run(() => loadSettings(file))}
-        onRules={(file) => void run(() => loadRules(file))}
-        onSession={(file) => void run(() => openSession(file))}
+        onImport={(files, holder) => run(() => importFiles(files, holder))}
+        onSettings={(file) => run(() => loadSettings(file))}
+        onRules={(file) => run(() => loadRules(file))}
+        onSession={(file) => run(() => openSession(file))}
       />
       <p>
         Settings: {session.settings ? 'loaded' : 'not loaded, so transfers between you are not recognized'}. Rules: {session.rules.length}.
       </p>
       <p>
-        <button
-          type="button"
-          onClick={() => {
-            dispatch({ type: 'undo' })
-            setMessages([past.length > 0 ? 'Last change undone' : 'Nothing to undo'])
-          }}
-        >
+        <button type="button" onClick={undo}>
           Undo
         </button>{' '}
         <button type="button" onClick={() => downloadText(writeSession(session), 'session.json')}>
           Save the session in a file
         </button>{' '}
-        <button
-          type="button"
-          onClick={() => {
-            if (!confirm('Clear everything? This cannot be undone.')) return
-            dispatch({ type: 'clear' })
-            setMessages(['Session cleared'])
-          }}
-        >
+        <button type="button" onClick={clear}>
           Clear the session
         </button>
       </p>
       <output>
-        {[...new Set(messages)].map((message) => (
-          <span key={message}>
+        {[...new Set(messages.lines)].map((message) => (
+          <span key={`${messages.number} ${message}`}>
             {message}
             <br />
           </span>
@@ -136,9 +149,9 @@ export function App() {
       </output>
       <CategoryList categories={new Set([...session.rules.map(({ category }) => category ?? ''), ...rows.map(({ answers }) => answers.category)].filter(Boolean))} />
       <FilesReport files={session.files} rows={rows} />
-      <ReviewList rows={toReview} headingRef={reviewHeading} onEdit={editMovements} />
-      <MovementGroups rows={rows} onEdit={editMovements} />
-      <SheetBlocks rows={rows} settings={session.settings} onCopy={(text, title) => void run(() => copyBlock(text, title))} />
+      <ReviewList key={`review ${sessionNumber}`} rows={toReview} headingRef={reviewHeading} onEdit={editMovements} />
+      <MovementGroups key={`groups ${sessionNumber}`} rows={rows} onEdit={editMovements} />
+      <SheetBlocks rows={rows} settings={session.settings} onCopy={(text, title) => run(() => copyBlock(text, title))} />
     </main>
   )
 }

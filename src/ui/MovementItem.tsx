@@ -3,7 +3,8 @@ import { formatDay } from '../core/day.ts'
 import type { Row } from '../core/row.ts'
 import { canRecover } from '../core/session-rows.ts'
 import type { Edit } from '../core/session.ts'
-import { AnswerFields, type Draft } from './AnswerFields.tsx'
+import { AnswerFields } from './AnswerFields.tsx'
+import { updateDraft, type Draft } from './draft.ts'
 import { showAmount, SOURCE_LABELS } from './labels.ts'
 
 /** Changes some decisions about one or many movements. */
@@ -55,7 +56,7 @@ function MovementForm({ row, onEdit }: { row: Row; onEdit: OnEdit }) {
     >
       <AnswerFields answers={row.answers} draft={draft} onDraft={setDraft} />
       <label>
-        Note <input value={draft.note ?? row.answers.note} onChange={(event) => setDraft({ ...draft, note: event.currentTarget.value })} />
+        Note <input value={draft.note ?? row.answers.note} onChange={(event) => setDraft(updateDraft(row.answers, draft, { note: event.currentTarget.value }))} />
       </label>{' '}
       <button type="submit">Save</button>{' '}
       <button type="button" onClick={() => onEdit([row.id], { exclusion: 'exclude' })}>
