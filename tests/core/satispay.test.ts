@@ -41,7 +41,7 @@ describe('readSatispayExport', () => {
     ['👨‍👩‍👧 Annullato', 'Annullato'],
     ['Approvato', 'Approvato'],
     ['Stato Nuovo', 'Stato Nuovo'],
-    ['❓', ''],
+    ['❓', '❓'],
     [null, ''],
   ])('reads the status %j as %j', (value, status) => {
     expect(readTable(rowWith('Stato', value)).movements[0]?.status).toBe(status)
@@ -64,6 +64,10 @@ describe('readSatispayExport', () => {
     ['Importo', null, 'Importo'],
     ['Importo', 1.005, 'Importo'],
     ['ID transazione', null, 'ID'],
+    ['ID transazione', 2 ** 60, 'ID'],
+    ['Importo', '-12.34', 'Importo'],
+    ['Disponibilità dopo la transazione', '87,66', 'Disponibilità'],
+    ['Disponibilità dopo la transazione', 87.665, 'Disponibilità'],
   ])('lists a row whose %s is %j as unreadable, with its line and its text', (column, value, reason) => {
     const { movements, unreadable } = readTable(ROW, rowWith(column, value))
     expect(movements).toHaveLength(1)
@@ -71,7 +75,9 @@ describe('readSatispayExport', () => {
   })
 
   it('skips empty rows without changing the line numbers', () => {
-    expect(readTable([], ROW).movements.map(({ line }) => line)).toEqual([3])
+    const { movements, unreadable } = readTable([], ROW)
+    expect(movements.map(({ line }) => line)).toEqual([3])
+    expect(unreadable).toEqual([])
   })
 
   it('finds the columns in any order, with letters and accents written separately', () => {
@@ -86,6 +92,23 @@ describe('readSatispayExport', () => {
   it.each(['Data', 'Importo', 'Stato', 'Disponibilità dopo la transazione', 'ID transazione'])('refuses a sheet without the column %s', (column) => {
     const header = SATISPAY_HEADER.map((title) => (title === column ? null : title))
     expect(() => readSatispayExport(toSheetRows([header, ROW]))).toThrow(FileError)
+  })
+
+  it('accepts spaces around headers, names and labels', () => {
+    const header = SATISPAY_HEADER.map((title) => ` ${title} `)
+    const row = ROW.map((value) => (typeof value === 'string' ? ` ${value} ` : value))
+    expect(readSatispayExport(toSheetRows([header, row]))).toEqual(readTable(ROW))
+  })
+
+  it('refuses a sheet with the same column twice', () => {
+    expect(() =>
+      readSatispayExport(
+        toSheetRows([
+          [...SATISPAY_HEADER, 'Importo'],
+          [...ROW, -99],
+        ]),
+      ),
+    ).toThrow('twice')
   })
 
   it('refuses an empty sheet', () => {

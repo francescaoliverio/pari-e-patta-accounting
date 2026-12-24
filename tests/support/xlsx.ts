@@ -7,8 +7,13 @@ const XML = '<?xml version="1.0" encoding="UTF-8"?>'
 const MAIN = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
 const LINKS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 
+/** Extra fields have two bytes of type and two of length. Their size is different in the two places on purpose. */
+const LOCAL_EXTRA = Uint8Array.of(0xfe, 0xca, 4, 0, 1, 2, 3, 4)
+const LIST_EXTRA = Uint8Array.of(0xfe, 0xca, 0, 0)
+const COMMENT = new TextEncoder().encode('comment')
+
 /**
- * Packs files into a zip in memory. The checksum comes from the gzip format of the platform, not from the code to test.
+ * Packs files into a zip in memory, with the extra fields and the comments that real programs write. The checksum comes from the gzip format of the platform, not from the code to test.
  * @param parts - Files to pack.
  */
 export async function buildZip(parts: readonly Part[]): Promise<Uint8Array<ArrayBuffer>> {
@@ -24,13 +29,28 @@ export async function buildZip(parts: readonly Part[]): Promise<Uint8Array<Array
     const packed = stored ? plain : gzip.slice(10, -8)
     const facts = [gzip.slice(-8, -4), uint32(packed.length), uint32(plain.length), uint16(name.length)]
     const method = uint16(stored ? 0 : 8)
-    files.push(uint32(0x04034b50), uint16(20), uint16(0), method, uint32(0), ...facts, uint16(0), name, packed)
-    list.push(uint32(0x02014b50), uint16(20), uint16(20), uint16(0), method, uint32(0), ...facts, new Uint8Array(12), uint32(offset), name)
-    offset += 30 + name.length + packed.length
-    listSize += 46 + name.length
+    files.push(uint32(0x04034b50), uint16(20), uint16(0), method, uint32(0), ...facts, uint16(LOCAL_EXTRA.length), name, LOCAL_EXTRA, packed)
+    list.push(
+      uint32(0x02014b50),
+      uint16(20),
+      uint16(20),
+      uint16(0),
+      method,
+      uint32(0),
+      ...facts,
+      uint16(LIST_EXTRA.length),
+      uint16(COMMENT.length),
+      new Uint8Array(8),
+      uint32(offset),
+      name,
+      LIST_EXTRA,
+      COMMENT,
+    )
+    offset += 30 + name.length + LOCAL_EXTRA.length + packed.length
+    listSize += 46 + name.length + LIST_EXTRA.length + COMMENT.length
   }
   const count = uint16(parts.length)
-  const end = [uint32(0x06054b50), uint32(0), count, count, uint32(listSize), uint32(offset), uint16(0)]
+  const end = [uint32(0x06054b50), uint32(0), count, count, uint32(listSize), uint32(offset), uint16(COMMENT.length), COMMENT]
   return new Blob([...files, ...list, ...end]).bytes()
 }
 

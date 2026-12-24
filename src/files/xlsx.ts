@@ -37,7 +37,7 @@ async function readRows(readPart: ReadPart, sheetName: string): Promise<SheetRow
   const shared = await readPart('xl/sharedStrings.xml')
   const sharedTexts = shared ? findAll(shared, 'si').map(readText) : []
   return findAll(sheet, 'row').map((row) => ({
-    line: Number(row.getAttribute('r')),
+    line: readLine(row),
     cells: new Map(
       findAll(row, 'c').flatMap((cell) => {
         const value = readCell(cell, sharedTexts)
@@ -70,6 +70,16 @@ async function findSheetPath(readPart: ReadPart, sheetName: string): Promise<str
 }
 
 /**
+ * Reads the line number of a row. Files skip empty rows, so the position says nothing.
+ * @param row - Element of the row.
+ */
+function readLine(row: Element): number {
+  const line = Number(row.getAttribute('r'))
+  if (!(line > 0)) throw new FileError('The Excel file has rows without a number, which this app does not support.')
+  return line
+}
+
+/**
  * Reads the column letters from the reference of a cell, such as `B` from `B12`. Files skip empty cells, so the position says nothing.
  * @param cell - Element of the cell.
  */
@@ -87,7 +97,7 @@ function readColumn(cell: Element): string {
 function readCell(cell: Element, sharedTexts: readonly string[]): string | number | null {
   const type = cell.getAttribute('t') ?? 'n'
   const content = type === 'inlineStr' ? readText(cell) : (findAll(cell, 'v')[0]?.textContent ?? '')
-  if (content === '') return null
+  if (content.trim() === '') return null
   if (type === 'n') return Number.isNaN(Number(content)) ? content : Number(content)
   return type === 's' ? readSharedText(content, sharedTexts) : content
 }

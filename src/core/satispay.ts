@@ -38,7 +38,12 @@ export function readSatispayExport(sheet: readonly SheetRow[]): ImportedRows {
  * @param header - First row of the sheet.
  */
 function findColumns(header: SheetRow | undefined): Columns {
-  const letters = new Map(header?.cells.entries().map(([letter, title]) => [String(title).normalize().trim(), letter]))
+  const letters = new Map<string, string>()
+  for (const [letter, content] of header?.cells ?? []) {
+    const title = String(content).normalize().trim()
+    if (letters.has(title)) throw new FileError(`The column “${title}” is in the file twice, so it is not clear which one to read.`)
+    letters.set(title, letter)
+  }
   /** Stops the import if the column is missing. */
   const find = (title: string) => {
     const letter = letters.get(title)
@@ -81,7 +86,10 @@ function readRow(row: SheetRow, columns: Columns): Movement | UnreadableRow {
   const amount = amountFromNumber(number('amount'))
   if (amount === null) return { line, reason: 'Importo is not a number of whole cents', text: content }
   const externalId = text('id')
-  if (externalId === '') return { line, reason: 'The ID is missing', text: content }
+  // A spreadsheet keeps about 15 digits of a number, so longer ids could become equal
+  if (externalId === '' || (typeof cells.get(columns.id) === 'number' && !Number.isSafeInteger(number('id')))) return { line, reason: 'The ID is missing or not exact', text: content }
+  const balanceAfter = amountFromNumber(number('balance'))
+  if (balanceAfter === null && text('balance') !== '') return { line, reason: `${HEADERS.balance} is not a number of whole cents`, text: content }
   return {
     line,
     date,
@@ -93,14 +101,14 @@ function readRow(row: SheetRow, columns: Columns): Movement | UnreadableRow {
     note: text('note'),
     description: '',
     externalId,
-    balanceAfter: amountFromNumber(number('balance')),
+    balanceAfter,
   }
 }
 
 /**
- * Removes the emoji before the words. The same emoji can be written in more than one way, so only the words can be compared.
+ * Removes the emoji before the words. The same emoji can be written in more than one way, so only the words can be compared. A label without words stays as it is.
  * @param label - Text such as `✅ Approvato`.
  */
 function removeEmoji(label: string): string {
-  return label.replace(/^\P{Script=Latin}+/u, '').trim()
+  return label.replace(/^\P{Script=Latin}+/u, '') || label
 }

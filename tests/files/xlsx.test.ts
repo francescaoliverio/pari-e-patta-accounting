@@ -37,7 +37,7 @@ describe('readSheet', () => {
   })
 
   it('leaves out empty cells', async () => {
-    const rows = await readRows('<row r="1"><c r="A1"/><c r="B1" t="str"><v></v></c><c r="C1" t="inlineStr"><is><t></t></is></c></row>')
+    const rows = await readRows('<row r="1"><c r="A1"/><c r="B1" t="str"><v></v></c><c r="C1" t="inlineStr"><is><t></t></is></c><c r="D1"><v> </v></c></row>')
     expect(rows).toEqual([{ line: 1, cells: new Map() }])
   })
 
@@ -46,6 +46,17 @@ describe('readSheet', () => {
     const shared = '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>no</t></si><si><r><t>sha</t></r><r><t>red</t></r><rPh sb="0" eb="1"><t>hint</t></rPh></si></sst>'
     const rows = await readSheet(await buildZip([...parts, { path: 'xl/sharedStrings.xml', content: shared }]), 'Transactions')
     expect([...(rows[0]?.cells.values() ?? [])]).toEqual(['in', 'shared'])
+  })
+
+  it('keeps what is not a number in a cell of numbers', async () => {
+    expect(await readRows('<row r="1"><c r="A1"><v>12,5</v></c></row>')).toEqual([{ line: 1, cells: new Map([['A', '12,5']]) }])
+  })
+
+  it('reads a file that is only a part of a larger buffer', async () => {
+    const bytes = await buildZip(workbookParts('<row r="1"><c r="A1"><v>5</v></c></row>'))
+    const buffer = new Uint8Array(bytes.length + 10)
+    buffer.set(bytes, 10)
+    expect(await readSheet(buffer.subarray(10), 'Transactions')).toEqual([{ line: 1, cells: new Map([['A', 5]]) }])
   })
 
   it('reads elements with a prefix and absolute links between files', async () => {
@@ -71,6 +82,8 @@ describe('readSheet', () => {
     ['a missing shared text', 'xl/worksheets/sheet2.xml', () => '<worksheet><row r="1"><c r="A1" t="s"><v>9</v></c></row></worksheet>', 'some texts are missing'],
     ['a cell without reference', 'xl/worksheets/sheet2.xml', () => '<worksheet><row r="1"><c><v>9</v></c></row></worksheet>', 'without a reference'],
     ['days counted from 1904', 'xl/workbook.xml', (content: string) => content.replace('<sheets>', '<workbookPr date1904="1"/><sheets>'), '1904'],
+    ['days counted from 1904, in words', 'xl/workbook.xml', (content: string) => content.replace('<sheets>', '<workbookPr date1904="true"/><sheets>'), '1904'],
+    ['a row without a number', 'xl/worksheets/sheet2.xml', () => '<worksheet><row><c r="A1"><v>9</v></c></row></worksheet>', 'rows without a number'],
     ['a link to nothing', 'xl/_rels/workbook.xml.rels', (content: string) => content.replace('sheet2', 'sheet9'), 'is missing'],
   ])('refuses a workbook with %s', async (_, path, change, message) => {
     await expect(readSheet(await buildZip(replacePart(path, change)), 'Transactions')).rejects.toThrow(message)
@@ -79,7 +92,10 @@ describe('readSheet', () => {
   it('never gives rows from a file that is cut or has a changed byte', async () => {
     const bytes = await buildZip(workbookParts(toXmlRows(toSatispayTable(inventMovements(createRandom(1), 30)))))
     const expected = await readSheet(bytes, 'Transactions')
-    for (let length = 0; length < bytes.length; length += 97) await expect(readSheet(bytes.slice(0, length), 'Transactions')).rejects.toThrow(FileError)
+    // Without the last bytes, which are only a comment, nothing is lost
+    const needed = bytes.length - 'comment'.length
+    for (const length of [...Array.from({ length: Math.ceil(needed / 97) }, (_, index) => index * 97), needed - 1])
+      await expect(readSheet(bytes.slice(0, length), 'Transactions')).rejects.toThrow(FileError)
     const results: unknown[] = []
     for (let index = 0; index < bytes.length; index += 7) {
       const damaged = bytes.with(index, (bytes[index] ?? 0) ^ 0x10)
