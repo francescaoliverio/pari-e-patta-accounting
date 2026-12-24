@@ -32,14 +32,10 @@ export function readSession(value: unknown): Session {
     settings: content['settings'] === null ? null : readSettings(content['settings']),
     rules: readList(content['rules'], 'rules', readRule),
     edits: Object.fromEntries(
-      readAll(
-        Object.entries(edits).map(([id, edit]) => [`edits.${id}`, { id, edit }]),
-        (_, path) => {
-          const id = path.slice('edits.'.length)
-          if (!ids.has(id)) throw new FileError(`${path} is about a movement that does not exist`)
-          return [id, readEdit(edits[id], path)]
-        },
-      ),
+      readAll(Object.entries(edits), (edit, id) => {
+        if (!ids.has(id)) throw new FileError(`edits.${id} is about a movement that does not exist`)
+        return [id, readEdit(edit, `edits.${id}`)]
+      }),
     ),
   }
 }
@@ -54,13 +50,16 @@ function readFile(value: unknown, path: string): SourceFile {
   const movements = readList(file['movements'], `${path}.movements`, readMovement)
   const balanceRows = readList(file['balanceRows'], `${path}.balanceRows`, readBalanceRow)
   const unreadable = readList(file['unreadable'], `${path}.unreadable`, readUnreadableRow)
+  const source = readChoice(file['source'], `${path}.source`, ['ing', 'satispay'])
+  // Without them a payment that was cancelled or is in two files would look like a good one
+  if (source === 'satispay' && movements.some(({ status, externalId }) => status === null || externalId === null)) throw new FileError(`${path} has Satispay movements without status or ID`)
   const rows = [...movements, ...balanceRows, ...unreadable]
   if (new Set(rows.map(({ line }) => line)).size < rows.length) throw new FileError(`${path} has the same line twice`)
   return {
     id: readText(file['id'], `${path}.id`),
     name: readString(file['name'], `${path}.name`),
     holder: readChoice(file['holder'], `${path}.holder`, ['F', 'M']),
-    source: readChoice(file['source'], `${path}.source`, ['ing', 'satispay']),
+    source,
     movements,
     balanceRows,
     unreadable,

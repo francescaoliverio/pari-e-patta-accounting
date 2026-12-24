@@ -18,7 +18,7 @@ export function listSessionRows(session: Session): Row[] {
   return fileRows.map((row) => {
     const edit = edits[row.id] ?? EMPTY_EDIT
     const answers = answerRow(row, edit, rules)
-    const reason = decideExclusion(edit, () => (duplicates.has(row.id) ? 'duplicate' : findExclusion(row, options)))
+    const reason = decideExclusion(row, edit, duplicates.has(row.id) ? 'duplicate' : findExclusion(row, options))
     if (reason !== null) return { ...row, answers, state: 'excluded', reason }
     const isComplete = answers.name !== '' && answers.category !== '' && answers.owner !== null
     return { ...row, answers, state: isComplete ? 'ready' : 'review', reason: null }
@@ -26,13 +26,24 @@ export function listSessionRows(session: Session): Row[] {
 }
 
 /**
- * Chooses between the decision of the user and the automatic one.
- * @param edit - Decisions of the user.
- * @param findReason - Looks for the automatic reason.
+ * Tells whether the user can recover an excluded movement. A copy with the same Satispay id is surely the same movement, and would be counted twice.
+ * @param row - Movement to recover.
+ * @param reason - Why it is excluded.
  */
-function decideExclusion(edit: Edit, findReason: () => ExclusionReason | null): ExclusionReason | null {
+export function canRecover(row: FileRow, reason: ExclusionReason | null): boolean {
+  return reason !== 'duplicate' || row.movement.externalId === null
+}
+
+/**
+ * Chooses between the decision of the user and the automatic one.
+ * @param row - Movement to exclude or not.
+ * @param edit - Decisions of the user.
+ * @param automatic - Reason found without the user.
+ */
+function decideExclusion(row: FileRow, edit: Edit, automatic: ExclusionReason | null): ExclusionReason | null {
+  if (!canRecover(row, automatic)) return automatic
   if (edit.exclusion === 'exclude') return 'by-hand'
-  return edit.exclusion === 'recover' ? null : findReason()
+  return edit.exclusion === 'recover' ? null : automatic
 }
 
 /**

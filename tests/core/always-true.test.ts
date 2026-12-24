@@ -49,18 +49,29 @@ describe.each([1, 2, 3, 4, 5])('any session, with seed %i', (seed) => {
   const random = createRandom(seed)
   const count = 200
   const states = [importAll(random, count)]
+  // Written at every step: a state changed in place later would no longer match its text
+  const written = states.map(({ session }) => writeSession(session))
   const ids = listSessionRows(states[0]?.session ?? EMPTY_HISTORY.session).map(({ id }) => id)
-  for (let step = 0; step < 60; step++) states.push(sessionReducer(states.at(-1) ?? EMPTY_HISTORY, inventEdit(random, ids)))
+  for (let step = 0; step < 60; step++) {
+    // One more file arrives in the middle of the work
+    const action: SessionAction = step === 30 ? { type: 'import', file: importSatispay(inventMovements(random, 50), '', 'F') } : inventEdit(random, ids)
+    const next = sessionReducer(states.at(-1) ?? EMPTY_HISTORY, action)
+    states.push(next)
+    written.push(writeSession(next.session))
+  }
   const last = states.at(-1) ?? EMPTY_HISTORY
   const rows = listSessionRows(last.session)
 
   it('has every row of the files, each with one id', () => {
-    expect(rows).toHaveLength(count * 4.5)
-    expect(new Set(ids).size).toBe(rows.length)
+    expect(rows).toHaveLength(count * 4.5 + 50)
+    const listed = last.session.files.map(({ movements, balanceRows, unreadable }) => movements.length + balanceRows.length + unreadable.length)
+    // The ING files also have the two balance rows
+    expect(listed).toEqual([count + 2, count, count + 2, count / 2, count, 50])
+    expect(new Set(rows.map(({ id }) => id)).size).toBe(rows.length)
   })
 
   it('matches the balances to the cent', () => {
-    expect(last.session.files.map((file) => checkBalance(file)?.difference)).toEqual([0, 0, 0, 0, 0])
+    expect(last.session.files.map((file) => checkBalance(file)?.difference)).toEqual([0, 0, 0, 0, 0, 0])
   })
 
   it('exports every ready movement exactly once, in the block of its payer', () => {
@@ -83,6 +94,8 @@ describe.each([1, 2, 3, 4, 5])('any session, with seed %i', (seed) => {
       expect(cells[1]).not.toBe('')
       expect(cells[3]).not.toBe('')
     }
+    const satispayIds = ready.flatMap(({ file, movement }) => (movement.externalId === null ? [] : [`${file.holder} ${movement.externalId}`]))
+    expect(new Set(satispayIds).size).toBe(satispayIds.length)
   })
 
   it('is the same after saving and reloading', () => {
@@ -90,15 +103,13 @@ describe.each([1, 2, 3, 4, 5])('any session, with seed %i', (seed) => {
   })
 
   it('goes back through all the previous states', () => {
+    // Actions that change nothing add no step, so the same session can be there more than once
+    const sessions = [...new Set(states.map(({ session }) => session))]
     let current = last
-    for (const { session } of states.toReversed()) {
-      while (current.session !== session) {
-        const previous = sessionReducer(current, { type: 'undo' })
-        if (previous === current) throw new Error('Undo skipped a state')
-        current = previous
-      }
+    for (const session of sessions.toReversed().slice(1)) {
+      current = sessionReducer(current, { type: 'undo' })
       expect(current.session).toBe(session)
     }
-    expect(current.session).toEqual(importAll(createRandom(seed), count).session)
+    expect(states.map(({ session }) => writeSession(session))).toEqual(written)
   })
 })

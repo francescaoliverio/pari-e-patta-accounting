@@ -1,4 +1,5 @@
-import type { SourceFile } from './movement.ts'
+import { findDuplicates } from './duplicates.ts'
+import { listRows, type SourceFile } from './movement.ts'
 import type { Owner, Rule } from './rules.ts'
 import type { Settings } from './settings.ts'
 
@@ -59,7 +60,26 @@ function changeSession(session: Session, action: Exclude<SessionAction, { type: 
   if (action.type === 'loadRules') return { ...session, rules: action.rules }
   if (action.type === 'open') return action.session
   // Files are never removed one by one, so their position is enough to tell them apart
-  return { ...session, files: [...session.files, { ...action.file, id: String(session.files.length + 1) }] }
+  const files = [...session.files, { ...action.file, id: String(session.files.length + 1) }]
+  return { ...session, files, edits: moveEdits(files, session.edits) }
+}
+
+/**
+ * Copies the decisions about a movement to the row that now counts. It happens when a payment was waiting and the new file has it approved or cancelled.
+ * @param files - All the files, with the new one at the end.
+ * @param edits - Decisions made before the new file.
+ */
+function moveEdits(files: readonly SourceFile[], edits: Session['edits']): Session['edits'] {
+  const moved = { ...edits }
+  const newIds = new Set(listRows(files.slice(-1)).map(({ id }) => id))
+  for (const [copy, kept] of findDuplicates(listRows(files))) {
+    const edit = edits[copy]
+    // The other files did not change, so their decisions stay where they are
+    if (!edit || !newIds.has(kept)) continue
+    // The user recovered a waiting payment: that says nothing about one that is approved or cancelled
+    moved[kept] = { ...edit, exclusion: edit.exclusion === 'recover' ? null : edit.exclusion }
+  }
+  return moved
 }
 
 /**
@@ -69,13 +89,16 @@ function changeSession(session: Session, action: Exclude<SessionAction, { type: 
  * @param changes - Decisions to change.
  */
 function editMovements(session: Session, ids: readonly string[], changes: Partial<Edit>): Session {
-  const known = new Set(session.files.flatMap((file) => file.movements.map(({ line }) => `${file.id}:${line}`)))
+  const known = new Set(listRows(session.files).map(({ id }) => id))
   const edits = { ...session.edits }
   let hasChanged = false
   for (const id of ids) {
+    if (!known.has(id)) continue
     const current = edits[id] ?? EMPTY_EDIT
     const next = tidyEdit({ ...current, ...changes })
-    if (!known.has(id) || isSameEdit(current, next)) continue
+    // Recovering what was excluded by hand goes back to how it was, and does not cancel the automatic exclusions
+    if (current.exclusion === 'exclude' && changes.exclusion === 'recover') next.exclusion = null
+    if (isSameEdit(current, next)) continue
     edits[id] = next
     hasChanged = true
   }
