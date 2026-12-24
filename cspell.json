@@ -21,6 +21,7 @@
     "Cene",
     "Chiara",
     "Città",
+    "Colazione",
     "compleanno",
     "CONTABILE",
     "corso",
@@ -77,6 +78,7 @@
     "rels",
     "Ricarica",
     "Ricevuto",
+    "righe",
     "Rimborso",
     "Risparmi",
     "Rossi",
@@ -85,6 +87,7 @@
     "Satispayer",
     "Sbagliato",
     "senza",
+    "Spesa",
     "Stato",
     "stazione",
     "Stipendio",
@@ -94,7 +97,8 @@
     "tsgolint",
     "Uguale",
     "Uscita",
-    "USCITE"
+    "USCITE",
+    "virgolette"
   ],
   "ignorePaths": [".git", "tests/fixtures", "package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
 }

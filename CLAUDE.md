@@ -29,7 +29,7 @@ Client-side React and TypeScript web app for two people who share expenses. It r
 - `src/core/`: pure TypeScript, no DOM, no React. Parsing, rules, balances, export. `src/files/`: reads the bytes of a file with the browser APIs (zip, XML, text) and gives plain rows to the core. `src/ui/`: React. The UI imports the other two, never the opposite.
 - Amounts are integer cents. Dates use Temporal.
 - File content enters as `unknown` and is validated right away. A row that cannot be read becomes an entry in the import report: it never stops the import and never disappears.
-- Session state lives in one reducer and is replaced, never mutated, so undo restores the previous state. `data-*` attributes are never a source of state.
+- Session state lives in one reducer (`src/core/session.ts`) and is replaced, never mutated, so undo restores the previous state. Answers, status, reasons and groups are worked out from it (`src/core/session-rows.ts`), never stored. `data-*` attributes are never a source of state.
 - Nothing is sent to a server: the policy in `public/_headers` blocks every connection. Never loosen it without asking. `localStorage` holds only the theme and the session in progress, so work can continue on another day. Saved data is validated when it is read back, like any external data. The user can clear the session.
 
 ## Code

@@ -6,7 +6,7 @@ import { normalizeText } from './text.ts'
 /** Whose expense it is, with the values of the column "Di" in the sheet. `2` means both. */
 export type Owner = Person | '2'
 
-const OWNERS: readonly Owner[] = ['F', 'M', '2']
+export const OWNERS: readonly Owner[] = ['F', 'M', '2']
 
 /** What to write for the movements of a shop or a person. `null` means that the user is asked every time. */
 export type Rule = {
@@ -53,7 +53,7 @@ export function findRule(name: string, rules: readonly Rule[]): Rule | null {
  * @param value - Item of the list.
  * @param path - Where the rule is in the file, for the error.
  */
-function readRule(value: unknown, path: string): Rule {
+export function readRule(value: unknown, path: string): Rule {
   const rule = readObject(value, path)
   return {
     match: readChoice(rule['match'], `${path}.match`, ['exact', 'contains']),
@@ -119,7 +119,7 @@ function mergeRules(first: Rule, second: Rule): Rule {
  * @param path - Where the value is in the file, for the error.
  * @param read - Checks the value when there is one.
  */
-function readOptional<Value>(value: unknown, path: string, read: (value: unknown, path: string) => Value): Value | null {
+export function readOptional<Value>(value: unknown, path: string, read: (value: unknown, path: string) => Value): Value | null {
   if (value === undefined) throw new FileError(`${path} is missing: write null to be asked every time`)
   return value === null || value === '' ? null : read(value, path)
 }
@@ -129,6 +129,6 @@ function readOptional<Value>(value: unknown, path: string, read: (value: unknown
  * @param value - Value to check.
  * @param path - Where the value is in the file, for the error.
  */
-function readOwner(value: unknown, path: string): Owner {
+export function readOwner(value: unknown, path: string): Owner {
   return readChoice(value, path, OWNERS)
 }
