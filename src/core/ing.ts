@@ -10,16 +10,16 @@ const BALANCE_KINDS = new Map<string, BalanceRow['kind']>([
   ['Saldo finale', 'closing'],
 ])
 
-const INCOMING_TRANSFER = /Anagrafica Ordinante (?<name>.+?)(?: Note:|$)/
+const INCOMING_TRANSFER = /Anagrafica Ordinante (?<name>.*?)(?:\bNote:|$)/
 
-/** Where the name is, for each `CAUSALE` that has one. */
+/** Where the name is, for each `CAUSALE` that has one. The name can be empty, or the search would go on and take the words after it. */
 const NAME_PATTERNS = new Map([
-  ['Pagamento Carta', /presso (?<name>.+?)(?: - Transazione C-less)?$/],
-  ['Bonifico In Uscita', /A favore di (?<name>.+?) IBAN beneficiario/],
+  ['Pagamento Carta', /presso (?<name>.*?)(?:- Transazione C-less)?$/],
+  ['Bonifico In Uscita', /A favore di (?<name>.*?)\bIBAN beneficiario/],
   ['Accredito Bonifico', INCOMING_TRANSFER],
   ['Accredito Bonifico Estero', INCOMING_TRANSFER],
   ['Accredito Stipendio/Pensione', INCOMING_TRANSFER],
-  ['Addebito Diretto', /Creditor id\. \S+ (?<name>.+?) Id Mandato/],
+  ['Addebito Diretto', /Creditor id\. \S+ (?<name>.*?)\bId Mandato/],
 ])
 
 /**

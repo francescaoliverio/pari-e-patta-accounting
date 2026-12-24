@@ -44,27 +44,27 @@ describe('readIngExport', () => {
   })
 
   it.each([
-    ['no amount', '02/02/2026;01/02/2026;;;Giroconto;x'],
-    ['two amounts', '02/02/2026;01/02/2026;-1,00;+1,00;Giroconto;x'],
-    ['an expense without the minus sign', '02/02/2026;01/02/2026;1,00;;Giroconto;x'],
-    ['an income with the minus sign', '02/02/2026;01/02/2026;;-1,00;Giroconto;x'],
-    ['an English amount', '02/02/2026;01/02/2026;-1.50;;Giroconto;x'],
-    ['no recording day', ';01/02/2026;-1,00;;Giroconto;x'],
-    ['no value day', '02/02/2026;;-1,00;;Giroconto;x'],
-    ['missing columns', '02/02/2026;01/02/2026;-1,00;;Giroconto'],
-    ['a second header', ING_HEADER],
-    ['a balance without amount', '02/02/2026;;;;;Saldo finale'],
-  ])('lists a row with %s as unreadable, with its line and its text', (_, line) => {
+    ['no amount', '02/02/2026;01/02/2026;;;Giroconto;x', 'The amount is missing, in the wrong column or not a number'],
+    ['two amounts', '02/02/2026;01/02/2026;-1,00;+1,00;Giroconto;x', 'The amount is missing, in the wrong column or not a number'],
+    ['an expense without the minus sign', '02/02/2026;01/02/2026;1,00;;Giroconto;x', 'The amount is missing, in the wrong column or not a number'],
+    ['an income with the minus sign', '02/02/2026;01/02/2026;;-1,00;Giroconto;x', 'The amount is missing, in the wrong column or not a number'],
+    ['an English amount', '02/02/2026;01/02/2026;-1.50;;Giroconto;x', 'The amount is missing, in the wrong column or not a number'],
+    ['no recording day', ';01/02/2026;-1,00;;Giroconto;x', 'DATA CONTABILE is not a day'],
+    ['no value day', '02/02/2026;;-1,00;;Giroconto;x', 'DATA VALUTA is not a day'],
+    ['missing columns', '02/02/2026;01/02/2026;-1,00;;Giroconto', 'Some columns are missing'],
+    ['a second header', ING_HEADER, 'The amount is missing, in the wrong column or not a number'],
+    ['a balance without amount', '02/02/2026;;;;;Saldo finale', 'The amount is missing, in the wrong column or not a number'],
+  ])('lists a row with %s as unreadable, with its line, its text and the reason', (_, line, reason) => {
     const { movements, balanceRows, unreadable } = readLines('02/02/2026;01/02/2026;-1,00;;Giroconto;x', line)
     expect(movements).toHaveLength(1)
     expect(balanceRows).toEqual([])
-    expect(unreadable).toEqual([{ line: 3, reason: expect.stringMatching(/\w/), text: line }])
+    expect(unreadable).toEqual([{ line: 3, reason, text: line }])
   })
 
   it('keeps the first balance of each kind and reports the others', () => {
     const { balanceRows, unreadable } = readLines('01/02/2026;;;+1,00;;Saldo iniziale', '01/02/2026;;;+2,00;;Saldo iniziale')
     expect(balanceRows).toEqual([{ line: 2, kind: 'opening', amount: 100 }])
-    expect(unreadable.map(({ line }) => line)).toEqual([3])
+    expect(unreadable).toEqual([{ line: 3, reason: expect.stringContaining('opening'), text: '01/02/2026;;;+2,00;;Saldo iniziale' }])
   })
 
   it('reads the balance of an account in the red', () => {
@@ -73,6 +73,8 @@ describe('readIngExport', () => {
 
   it('does not take a movement for a balance because of its description', () => {
     expect(readDescription('Giroconto', 'Saldo finale')?.amount).toBe(-100)
+    expect(readDescription('', 'Saldo finale')?.amount).toBe(-100)
+    expect(readLines('02/02/2026;;-1,00;;Giroconto;Saldo finale').unreadable).toHaveLength(1)
   })
 
   it.each([
@@ -85,11 +87,28 @@ describe('readIngExport', () => {
     ['Accredito Bonifico', 'Anagrafica Ordinante Ada Neri Note:', 'Ada Neri'],
     ['Addebito Diretto', 'Creditor id. X1 Luce Chiara SPA Id Mandato 2 Rif. altro nome', 'Luce Chiara SPA'],
     ['Causale Mai Vista', 'Carta presso Bar Sport', ''],
+    ['Pagamento Carta', 'Carta presso Bar - Porto', 'Bar - Porto'],
+    ['Pagamento Carta', 'Carta presso  - Transazione C-less', ''],
+    ['Accredito Bonifico', 'Anagrafica Ordinante  Note: cena', ''],
+    ['Accredito Bonifico', 'Anagrafica Ordinante Note: cena', ''],
+    ['Bonifico In Uscita', 'A favore di  IBAN beneficiario IT00 Note: altro IBAN beneficiario', ''],
+    ['Addebito Diretto', 'Creditor id. X1 Id Mandato 2 Rif. y Id Mandato 3', ''],
+    ['Addebito Diretto', 'Creditor id. X1 Luce Chiara SPA Id Mandato 2 Rif. y Id Mandato 3', 'Luce Chiara SPA'],
   ])('in %s finds the name in "%s"', (type, description, name) => {
     expect(readDescription(type, description)?.name).toBe(name)
   })
 
+  it('keeps the type, the whole description and everything after the first note', () => {
+    const description = 'Anagrafica Ordinante Ada Neri Note: cena Note: con Claudia'
+    expect(readDescription('Accredito Bonifico', description)).toMatchObject({ type: 'Accredito Bonifico', description, note: 'cena Note: con Claudia' })
+  })
+
+  it('reads the same movements when the lines end the Unix way', () => {
+    expect(readIngExport(fixture.replaceAll('\r\n', '\n'))).toEqual(readIngExport(fixture))
+  })
+
   it('refuses a file with another header', () => {
+    expect(() => readIngExport(`${ING_HEADER};ALTRO`)).toThrow(FileError)
     expect(() => readIngExport('Data;Nome;Importo\r\n01/02/2026;x;1')).toThrow(FileError)
     expect(() => readIngExport('')).toThrow(FileError)
     expect(isIngExport(fixture)).toBe(true)
