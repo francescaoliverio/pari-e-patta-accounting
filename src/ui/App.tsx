@@ -9,6 +9,7 @@ import { useStrayDrops } from './files/useStrayDrops.ts'
 import { Header } from './Header.tsx'
 import { SAVE_LABELS, type Message } from './labels.ts'
 import { MovementsScreen } from './movements/MovementsScreen.tsx'
+import { isTextField } from './text-field.ts'
 import { useSession } from './useSession.ts'
 
 /** The whole app: the header and one of the two screens. */
@@ -50,7 +51,10 @@ export function App() {
   // Where the focus was is no longer on the page. Not when the page opens
   const lastScreen = useRef(screen)
   useEffect(() => {
-    if (lastScreen.current !== screen) main.current?.focus()
+    if (lastScreen.current !== screen) {
+      scrollTo(0, 0)
+      main.current?.focus({ preventScroll: true })
+    }
     lastScreen.current = screen
   }, [screen])
 
@@ -95,12 +99,4 @@ function useUndoKeys(undo: () => void, isStoppedByDialogs: boolean) {
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
   })
-}
-
-/**
- * Tells whether the user can type in an element.
- * @param target - Element with the focus.
- */
-function isTextField(target: EventTarget | null): boolean {
-  return target instanceof HTMLInputElement && !['checkbox', 'file'].includes(target.type)
 }

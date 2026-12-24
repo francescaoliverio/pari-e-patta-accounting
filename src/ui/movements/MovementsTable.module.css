@@ -1,5 +1,7 @@
 @layer components {
+  /* Relative, or the hidden words of the headings would make the whole page wider */
   .box {
+    position: relative;
     overflow-x: auto;
     padding: 0 var(--space-4) var(--space-4);
   }

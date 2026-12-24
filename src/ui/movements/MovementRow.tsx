@@ -9,7 +9,7 @@ import { IconButton } from '../controls/IconButton.tsx'
 import { Icon } from '../controls/icons/Icon.tsx'
 import { CategoryOptions, OwnerOptions } from '../controls/Options.tsx'
 import { TextField } from '../controls/TextField.tsx'
-import { describeRow, SHORT_REASONS, showAmount, showDay, SOURCE_LABELS } from '../labels.ts'
+import { describeRow, REASON_LABELS, showAmount, showDay, SOURCE_LABELS } from '../labels.ts'
 import styles from './MovementsTable.module.css'
 import { rowElementId } from './useFocusRescue.ts'
 import type { MovementActions } from './useMovementActions.ts'
@@ -130,7 +130,7 @@ function FixedAnswers({ row }: { row: Row }) {
         </>
       ) : (
         <td colSpan={2}>
-          <span className={styles.fixed}>Excluded, {SHORT_REASONS[reason]}</span>
+          <span className={styles.fixed}>Excluded, {REASON_LABELS[reason]}</span>
         </td>
       )}
       <td>

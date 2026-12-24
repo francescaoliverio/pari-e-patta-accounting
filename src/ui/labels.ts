@@ -7,16 +7,6 @@ import type { Group, View } from '../core/view.ts'
 
 export const SOURCE_LABELS: Record<Source, string> = { ing: 'ING', satispay: 'Satispay' }
 
-export const REASON_LABELS: Record<ExclusionReason, string> = {
-  duplicate: 'Already in another file',
-  'not-approved': 'Waiting or cancelled',
-  internal: 'Transfer between bank and Satispay, savings, investments, cashback or points',
-  'between-us': 'Transfer between your accounts',
-  'excluded-text': 'Contains a text chosen in the settings',
-  'by-default': 'Always excluded, by its name',
-  'by-hand': 'Excluded by you',
-}
-
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: 'Saved in this browser',
   full: 'Not saved: the browser has no more room. Download the session before closing the page.',
@@ -27,7 +17,7 @@ export const SAVE_LABELS: Record<SaveState, string> = {
 export const STATE_LABELS: Record<RowState, string> = { review: 'To review', ready: 'Ready', done: 'Done', excluded: 'Excluded' }
 
 /** Shown in the place of the answers of an excluded movement. */
-export const SHORT_REASONS: Record<ExclusionReason, string> = {
+export const REASON_LABELS: Record<ExclusionReason, string> = {
   duplicate: 'already in another file',
   'not-approved': 'waiting or cancelled',
   internal: 'transfer or savings',

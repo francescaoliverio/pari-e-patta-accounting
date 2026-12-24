@@ -7,7 +7,7 @@ import type { Settings } from './settings.ts'
 import { normalizeText } from './text.ts'
 
 /** Rows to paste in one tab of the sheet, for one payer. */
-type Block = { holder: Person; tab: 'expenses' | 'income'; count: number; text: string }
+export type Block = { holder: Person; tab: 'expenses' | 'income'; count: number; text: string }
 
 /** The four blocks, and how many movements of each person are left out because they are not locked. The excluded ones are not counted. */
 export type SheetExport = { blocks: Block[]; unlocked: Record<Person, number> }

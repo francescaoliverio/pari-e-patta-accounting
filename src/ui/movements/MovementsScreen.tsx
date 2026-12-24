@@ -8,11 +8,16 @@ import { isSameText } from '../../core/text.ts'
 import { arrangeRows } from '../../core/view.ts'
 import { MainButton } from '../controls/MainButton.tsx'
 import { describeGroup, type Message } from '../labels.ts'
+import { BalanceChecks } from './BalanceChecks.tsx'
+import barStyles from './BottomBar.module.css'
+import { CopyBar } from './CopyBar.tsx'
 import { Filters } from './Filters.tsx'
 import { GroupSection } from './GroupSection.tsx'
 import styles from './MovementsScreen.module.css'
 import { NameDialog } from './NameDialog.tsx'
+import { SelectionBar } from './SelectionBar.tsx'
 import { Toolbar } from './Toolbar.tsx'
+import { useClipboard } from './useClipboard.ts'
 import { useFocusRescue } from './useFocusRescue.ts'
 import { useMovementActions, type NamedRow } from './useMovementActions.ts'
 import { useSelection } from './useSelection.ts'
@@ -39,6 +44,7 @@ export function MovementsScreen({ history, rows, dispatch, announce, message, on
   const fixedSplits = useMemo(() => new Set(rows.filter(({ parts, isLocked }) => parts > 1 && isLocked).map(({ movementId }) => movementId)), [rows])
   const categories = listCategories(session)
   const picked = rows.filter(({ id }) => selection.selected.has(id))
+  useClipboard({ picked, categories, actions })
   const screen = useRef<HTMLDivElement>(null)
   useFocusRescue(screen, groups, selection.selected, named?.rowId)
 
@@ -62,6 +68,7 @@ export function MovementsScreen({ history, rows, dispatch, announce, message, on
   const name = named ? findNameInUse(session, rows, named) : ''
   return (
     <div ref={screen} className={styles.screen} tabIndex={-1}>
+      <BalanceChecks files={session.files} rows={rows} />
       <div className={styles.body}>
         <Filters
           rows={rows.filter(({ movement }) => isInPeriod(movement.date, period))}
@@ -100,6 +107,13 @@ export function MovementsScreen({ history, rows, dispatch, announce, message, on
           {groups.length === 0 && <p className={styles.empty}>No movements match these filters.</p>}
         </div>
       </div>
+      <section aria-label={picked.length > 0 ? 'Selected movements' : 'Copy'} className={`${barStyles.bar} ${picked.length > 0 ? 'on-selection' : ''}`}>
+        {picked.length > 0 ? (
+          <SelectionBar picked={picked} session={session} search={view.search} categories={categories} actions={actions} message={message} onClear={selection.clear} />
+        ) : (
+          <CopyBar rows={rows} settings={session.settings} period={period} announce={announce} message={message.text} />
+        )}
+      </section>
       {name !== '' && <NameDialog name={name} session={session} actions={actions} message={message} onClose={closeName} />}
     </div>
   )

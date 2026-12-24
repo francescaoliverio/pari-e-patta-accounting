@@ -1,0 +1,93 @@
+@layer components {
+  .bar {
+    padding: var(--space-4) var(--space-page);
+    border-block-start: 1px solid var(--color-line);
+    background: var(--color-page);
+    text-wrap: balance;
+  }
+
+  /* Always there, unless the page is very low, such as with a very large zoom: it would cover the list */
+  @media (height >= 30rem) {
+    .bar {
+      position: sticky;
+      inset-block-end: 0;
+      max-block-size: 50dvh;
+      overflow-y: auto;
+    }
+
+    /* The bar must not cover what has the focus. More than its height would move the page at each letter */
+    :root:has(.bar) {
+      scroll-padding-block-end: 9rem;
+
+      @media (width < 60rem) {
+        scroll-padding-block-end: 16rem;
+      }
+    }
+  }
+
+  /* Words, fields and buttons: what does not fit goes to a new line as a whole */
+  .copy,
+  .selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .copy > p {
+    flex: 1 1 16rem;
+  }
+
+  .selection {
+    color: var(--color-text-strong);
+  }
+
+  .fields,
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .fields {
+    flex: 1 1 auto;
+  }
+
+  .selection .buttons {
+    margin-inline-start: auto;
+  }
+
+  .message {
+    inline-size: 100%;
+  }
+
+  .number {
+    font-weight: 400;
+  }
+
+  .count {
+    font-size: var(--text-l);
+    font-weight: 700;
+  }
+
+  .sum {
+    margin-inline-start: var(--space-2);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .field {
+    flex: 1 1 auto;
+    inline-size: 10rem;
+    max-inline-size: 16rem;
+  }
+
+  .learn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: 20rem;
+    overflow-wrap: anywhere;
+  }
+}
