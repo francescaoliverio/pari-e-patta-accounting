@@ -32,4 +32,21 @@ export type UnreadableRow = { line: number; reason: string; text: string }
 /** Everything found in a file: every row is in exactly one of the lists. */
 export type ImportedRows = { movements: Movement[]; balanceRows: BalanceRow[]; unreadable: UnreadableRow[] }
 
+/** One of the two people, with the letter used in the sheet. */
+export type Person = 'F' | 'M'
+
 export type Source = 'ing' | 'satispay'
+
+/** An imported file, with who owns the account. */
+export type SourceFile = ImportedRows & { id: string; name: string; holder: Person; source: Source }
+
+/** A movement with the file it comes from. The id is unique among all the files. */
+export type FileRow = { id: string; file: SourceFile; movement: Movement }
+
+/**
+ * Lists the movements of all the files, in the order of the files.
+ * @param files - Imported files.
+ */
+export function listRows(files: readonly SourceFile[]): FileRow[] {
+  return files.flatMap((file) => file.movements.map((movement) => ({ id: `${file.id}:${movement.line}`, file, movement })))
+}
