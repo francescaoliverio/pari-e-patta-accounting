@@ -15,8 +15,9 @@ export function parseDay(text: string): Temporal.PlainDate | null {
   try {
     // By default `31/02` would become the last day of February
     return Temporal.PlainDate.from({ day: Number(day), month: Number(month), year: Number(year) }, { overflow: 'reject' })
-  } catch {
-    return null
+  } catch (error) {
+    if (error instanceof RangeError) return null
+    throw error
   }
 }
 

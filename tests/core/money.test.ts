@@ -19,12 +19,31 @@ describe('parseAmount', () => {
     expect(parseAmount(text)).toBe(cents)
   })
 
-  it.each(['', '-', ',50', '12,', '12,345', '12.34', '1.03,00', '10.35,00', '1,035.00', '1.0355,00', '--5,00', '+-5,00', '5,00-', '1 035,00', '€ 5,00', '1e3', 'abc', '99999999999999999,00'])(
-    'refuses %j',
-    (text) => {
-      expect(parseAmount(text)).toBeNull()
-    },
-  )
+  it.each([
+    '',
+    '-',
+    ',50',
+    '12,',
+    '12,345',
+    '12.34',
+    '1.03,00',
+    '10.35,00',
+    '1,035.00',
+    '1.0355,00',
+    '1035.000,00',
+    '0.500',
+    '000.001',
+    '--5,00',
+    '+-5,00',
+    '5,00-',
+    '1 035,00',
+    '€ 5,00',
+    '1e3',
+    'abc',
+    '99999999999999999,00',
+  ])('refuses %j', (text) => {
+    expect(parseAmount(text)).toBeNull()
+  })
 })
 
 describe('amountFromNumber', () => {
@@ -41,7 +60,7 @@ describe('amountFromNumber', () => {
     expect(amountFromNumber(value)).toBe(cents)
   })
 
-  it.each([1.005, 12.345, 0.001, -0.004, Number.NaN, Number.POSITIVE_INFINITY, 1e15])('refuses %d', (value) => {
+  it.each([1.005, 12.345, 12.3401, 0.001, -0.004, Number.NaN, Number.POSITIVE_INFINITY, 1e15])('refuses %d', (value) => {
     expect(amountFromNumber(value)).toBeNull()
   })
 })

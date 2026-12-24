@@ -1,5 +1,5 @@
-/** Optional sign, whole part with or without dots for the thousands, optional decimals after a comma. */
-const ITALIAN_AMOUNT = /^(?<sign>[+-]?)(?<whole>\d{1,3}(?:\.\d{3})+|\d+)(?:,(?<decimals>\d{1,2}))?$/
+/** Optional sign, whole part with or without dots for the thousands, optional decimals after a comma. `0.500` is refused: no thousands start with zero. */
+const ITALIAN_AMOUNT = /^(?<sign>[+-]?)(?<whole>[1-9]\d{0,2}(?:\.\d{3})+|\d+)(?:,(?<decimals>\d{1,2}))?$/
 
 /** How far from a whole cent a number can be, in cents. It covers the rounding errors of decimals, not a real half cent. */
 const CENT_TOLERANCE = 0.0001
