@@ -1,0 +1,82 @@
+/* What has no style here takes the font and the color of the page, not the ones of the browser. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+
+input,
+button,
+select,
+textarea,
+option {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* Alone, because a browser that does not know it drops the whole rule */
+::picker(select) {
+  color: inherit;
+  font: inherit;
+}
+
+button,
+fieldset,
+dialog {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+fieldset {
+  min-inline-size: 0;
+}
+
+dialog {
+  color: inherit;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+table {
+  border-spacing: 0;
+}
+
+th {
+  font-weight: inherit;
+  text-align: start;
+}
+
+svg {
+  display: block;
+  flex: none;
+}
+
+/* The hidden attribute always hides, even when a class sets display */
+[hidden] {
+  display: none !important;
+}
+
+::file-selector-button {
+  margin-inline-end: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}

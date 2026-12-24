@@ -1,0 +1,81 @@
+/*
+ * Level 1, palette: the nine colors of the app. Components never use them.
+ * Level 2, roles: what a color is for. Each one is written once, with its value in light and in dark.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* ---------- Palette ---------- */
+
+  --jet: hsl(190 91% 9%);
+  --teal: hsl(190 90% 20%);
+  --ivory: hsl(65 73% 97%);
+  --lavender: hsl(255 75% 97%);
+  --periwinkle: hsl(255 76% 90%);
+  --violet: hsl(255 90% 60%);
+  --mauve: hsl(285 100% 75%);
+  --tangerine: hsl(20 100% 60%);
+  --lemony: hsl(65 90% 70%);
+
+  /* ---------- Roles: surfaces ---------- */
+
+  --color-page: light-dark(var(--lavender), var(--jet));
+  --color-card: light-dark(var(--ivory), color-mix(in srgb, var(--teal) 35%, var(--jet)));
+  --color-selection: light-dark(var(--periwinkle), color-mix(in srgb, var(--teal) 70%, var(--jet)));
+  --color-line: light-dark(var(--periwinkle), var(--teal));
+  --color-veil: color-mix(in srgb, var(--jet) 55%, transparent);
+
+  /* A field always contrasts with what is under it. Only surfaces redefine this one (.on-selection), fields only read it */
+  --color-field: var(--color-selection);
+
+  /* ---------- Roles: text ---------- */
+
+  --color-text: light-dark(var(--teal), var(--lavender));
+  --color-text-strong: light-dark(var(--jet), var(--ivory));
+  --color-on-bright: var(--jet);
+
+  /* ---------- Roles: controls ---------- */
+
+  /* The two colors of the buttons. Each kind takes the color of the other one on hover. The secondary one has text on-bright */
+  --color-action: var(--violet);
+  --color-on-action: var(--ivory);
+  --color-secondary: var(--mauve);
+  --color-focus: light-dark(var(--violet), var(--periwinkle));
+  --color-switch-thumb: light-dark(var(--violet), var(--lemony));
+
+  /* ---------- Roles: states, always with an icon and a word ---------- */
+
+  --color-warning: var(--tangerine);
+  --color-ready: var(--mauve);
+  --color-done: var(--lemony);
+  --color-excluded: var(--periwinkle);
+
+  /* ---------- Text: the size of the page is 1rem, and the headings are in base.css ---------- */
+
+  --text-s: 0.875rem;
+  --text-l: 1.25rem;
+
+  /* ---------- Space: the number is how many times 4 pixels ---------- */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Margins of the page: on a phone they leave more room for the content */
+  --space-page: clamp(1rem, 4vw, 2.5rem);
+
+  /* ---------- Size: controls inside a table or another control, fields, and buttons ---------- */
+
+  --size-small: 2rem;
+  --size-control: 2.25rem;
+  --size-target: 2.75rem;
+
+  /* ---------- Shape: straight on the left, round on the right. The first one is for what has one line ---------- */
+
+  --round: 0 100vmax 100vmax 0;
+  --round-card: 0 2rem 2rem 0;
+  --round-panel: 0 3rem 3rem 0;
+}

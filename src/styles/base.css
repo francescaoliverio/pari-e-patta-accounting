@@ -1,0 +1,78 @@
+/* On the root element, or the scrollbar of the page would stay gray */
+:root {
+  color: var(--color-text);
+  scrollbar-color: var(--color-text) transparent;
+}
+
+body {
+  min-block-size: 100svh;
+  background: var(--color-page);
+  font-family: 'Host Grotesk Variable', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  accent-color: var(--color-action);
+  caret-color: var(--color-text);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-text-strong);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+b,
+strong {
+  font-weight: 600;
+}
+
+a {
+  color: inherit;
+}
+
+summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+/* A title that receives the focus only to tell where the user is needs no ring */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+::selection {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
