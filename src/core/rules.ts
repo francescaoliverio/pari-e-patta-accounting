@@ -4,7 +4,7 @@ import type { Person } from './movement.ts'
 import { normalizeText } from './text.ts'
 
 /** Whose expense it is, with the values of the column "Di" in the sheet. `2` means both. */
-type Owner = Person | '2'
+export type Owner = Person | '2'
 
 const OWNERS: readonly Owner[] = ['F', 'M', '2']
 
