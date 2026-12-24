@@ -22,6 +22,7 @@ Client-side React and TypeScript web app for two people who share expenses. It r
 - Never copy real bank data (names, IBANs, movements, rules) into code, tests, docs or commits.
 - The pre-commit hook blocks data files, JSON included. Never add a data file to its list of allowed settings files.
 - Test files go in `tests/fixtures/`, with invented data that keeps the structure of the real exports.
+- Invented people always have women's names, such as Ada Neri and Bianca Rossi, in tests, docs and examples. Men are already overrepresented in tech.
 
 ## Architecture
 

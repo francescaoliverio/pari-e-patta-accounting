@@ -1,0 +1,2 @@
+# Invented exports keep their exact bytes, CRLF included
+tests/fixtures/** -text

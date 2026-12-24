@@ -1,6 +1,35 @@
 {
   "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
   "language": "en-US",
-  "words": ["ACMR", "Carta", "IBAN", "IBANs", "knip", "nvmrc", "oxlint", "Pagamento", "pari", "patta", "Satispay", "tsgolint"],
-  "ignorePaths": ["package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
+  "words": [
+    "ACMR",
+    "Bianchi",
+    "Caffè",
+    "Carta",
+    "cena",
+    "Città",
+    "compleanno",
+    "divisa",
+    "Forno",
+    "Gialli",
+    "grazie",
+    "IBAN",
+    "IBANs",
+    "knip",
+    "Libri",
+    "MERCATO",
+    "Neri",
+    "nvmrc",
+    "oxlint",
+    "Pagamento",
+    "pari",
+    "patta",
+    "perché",
+    "Regalo",
+    "Rossi",
+    "Satispay",
+    "tsgolint",
+    "Uguale"
+  ],
+  "ignorePaths": [".git", "tests/fixtures", "package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
 }
