@@ -26,6 +26,14 @@ describe('exportRows', () => {
     expect(textsOf(readyRow({ amount: -103_500 }, { note: 'cena' }))).toEqual(['01/02/2026\tBar Sport\t1035,00\tBar\t2\tcena', ''])
   })
 
+  it('never writes the note of the bank', () => {
+    expect(textsOf(readyRow({ note: 'from the bank' }))).toEqual(['01/02/2026\tBar Sport\t1,20\tBar\t2\t', ''])
+  })
+
+  it('puts each movement on its own line, without an empty one at the end', () => {
+    expect(textsOf(readyRow({}), readyRow({}))[0]).toBe('01/02/2026\tBar Sport\t1,20\tBar\t2\t\n01/02/2026\tBar Sport\t1,20\tBar\t2\t')
+  })
+
   it('writes a refund as a negative expense, and zero without a sign', () => {
     expect(textsOf(readyRow({ amount: 550 }))[0]).toContain('\t-5,50\t')
     expect(textsOf(readyRow({ amount: 0 }))[0]).toContain('\t0,00\t')
@@ -85,6 +93,9 @@ describe('exportRows', () => {
     ['=SUM(A1)', "'=SUM(A1)"],
     ['+39 bar', "'+39 bar"],
     ['\t=1', "'=1"],
+    ['- bar', "'- bar"],
+    ["'A Pizzaiola", "''A Pizzaiola"],
+    ['a\u2029b\u0085c\vd\fe', 'a b c d e'],
     ['Bar "Sport" = +', 'Bar "Sport" = +'],
   ])('writes the text %j as %j, in its own cell', (text, cell) => {
     expect(textsOf(readyRow({}, { name: text, category: text, note: text }))[0]?.split('\t')).toEqual(['01/02/2026', cell, '1,20', cell, '2', cell])

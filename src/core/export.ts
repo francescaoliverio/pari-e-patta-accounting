@@ -61,10 +61,10 @@ function writeRow(row: Row, tab: Block['tab']): string {
 }
 
 /**
- * Prepares a text for a cell. Tabs and line breaks would start another cell or row, a quote at the start would join the cells after it, and `=` or `+` would start a formula. An apostrophe at the start tells the sheet that the rest is only text.
+ * Prepares a text for a cell. Tabs and line breaks would start another cell or row, a quote at the start would join the cells after it, and `=`, `+` or `-` would start a formula. An apostrophe at the start tells the sheet that the rest is only text, so a name that already has one needs another.
  * @param text - Text written by the user or by a rule.
  */
 function writeText(text: string): string {
   const oneLine = text.replaceAll(/[\t\n\v\f\r\u{85}\u{2028}\u{2029}]+/gu, ' ').trim()
-  return /^[=+"]/.test(oneLine) ? `'${oneLine}` : oneLine
+  return /^[=+\-"']/.test(oneLine) ? `'${oneLine}` : oneLine
 }
