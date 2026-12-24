@@ -31,3 +31,5 @@ export type UnreadableRow = { line: number; reason: string; text: string }
 
 /** Everything found in a file: every row is in exactly one of the lists. */
 export type ImportedRows = { movements: Movement[]; balanceRows: BalanceRow[]; unreadable: UnreadableRow[] }
+
+export type Source = 'ing' | 'satispay'
