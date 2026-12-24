@@ -1,0 +1,51 @@
+@layer components {
+  /* The shape cuts the scrollbar of the body too */
+  .dialog {
+    --color-field: var(--color-selection);
+
+    inline-size: min(40rem, 100% - 2rem);
+    max-inline-size: none;
+    max-block-size: 80dvh;
+    margin: 10dvh auto auto;
+    overflow: hidden auto;
+    border-radius: var(--round-panel);
+    background: var(--color-card);
+    color: var(--color-text);
+
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    &::backdrop {
+      background: var(--color-veil);
+    }
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-8) var(--space-4);
+  }
+
+  .title {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* The title stays in its place, and what is below it scrolls. When too little room is left, as with a long title on a very low page, the whole dialog scrolls */
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-block-size: 8rem;
+    padding: var(--space-1) var(--space-8) var(--space-8);
+    overflow-y: auto;
+
+    & > * {
+      flex: none;
+    }
+  }
+}

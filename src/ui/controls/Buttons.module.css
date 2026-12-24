@@ -1,0 +1,75 @@
+@layer components {
+  .icon {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    min-inline-size: var(--size-target);
+    min-block-size: var(--size-target);
+    border-radius: var(--round);
+    cursor: pointer;
+
+    &:hover:not([aria-disabled='true']) {
+      background: var(--color-field);
+      color: var(--color-text-strong);
+    }
+
+    &[aria-disabled='true'] {
+      cursor: default;
+
+      & > svg {
+        opacity: 0.35;
+      }
+    }
+
+    /* A file field inside a label: the label shows the focus */
+    &:has(:focus-visible) {
+      outline: 1px solid var(--color-focus);
+    }
+  }
+
+  .corner {
+    position: absolute;
+    inset: var(--space-2) var(--space-2) auto auto;
+  }
+
+  .main {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-target);
+    padding-inline: var(--space-4) var(--space-6);
+    border-radius: var(--round);
+    background: var(--color-action);
+    color: var(--color-on-action);
+    font-weight: 600;
+
+    &:hover,
+    &[data-quiet] {
+      background: var(--color-secondary);
+      color: var(--color-on-bright);
+    }
+
+    &[data-quiet]:hover {
+      background: var(--color-action);
+      color: var(--color-on-action);
+    }
+
+    /* The usual ring would not be seen on violet */
+    &:focus-visible {
+      outline: 2px solid var(--color-text-strong);
+    }
+
+    &[aria-disabled='true'],
+    &[aria-disabled='true']:hover {
+      background: var(--color-field);
+      color: var(--color-text-strong);
+      cursor: default;
+    }
+
+    &[data-large] {
+      padding: var(--space-4) var(--space-8) var(--space-4) var(--space-6);
+      font-size: var(--text-l);
+    }
+  }
+}

@@ -1,0 +1,35 @@
+@layer components {
+  .card {
+    padding: var(--space-4) var(--space-6);
+    border-radius: var(--round-card);
+    background: var(--color-card);
+  }
+
+  .main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .words {
+    flex: 1;
+  }
+
+  .title {
+    font-size: var(--text-l);
+  }
+
+  .notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+}

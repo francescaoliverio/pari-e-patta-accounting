@@ -1,0 +1,70 @@
+@layer components {
+  .person {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-6) var(--space-8) var(--space-8) var(--space-6);
+    border-radius: var(--round-panel);
+    background: var(--color-card);
+  }
+
+  .letter {
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  /* The field covers the area and is invisible: the browser handles the click, the keyboard and the drop */
+  .drop {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: 7rem;
+    padding: var(--space-4) var(--space-6);
+    border-radius: var(--round-panel);
+    background: var(--color-field);
+    color: var(--color-text-strong);
+
+    &:hover {
+      background: var(--color-secondary);
+      color: var(--color-on-bright);
+    }
+
+    &:focus-within {
+      outline: 1px solid var(--color-focus);
+    }
+
+    & input {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      opacity: 0;
+    }
+  }
+
+  .file {
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .name {
+    margin-inline-end: auto;
+    color: var(--color-text-strong);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .problem {
+    margin-block-start: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+}

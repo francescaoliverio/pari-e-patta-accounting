@@ -1,0 +1,26 @@
+@layer components {
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100svh;
+  }
+
+  .unsaved {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 var(--space-page) var(--space-3) 0;
+    padding: var(--space-3) var(--space-page);
+    border-radius: var(--round-card);
+    background: var(--color-warning);
+    color: var(--color-on-bright);
+    font-weight: 600;
+  }
+
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+}
