@@ -24,7 +24,7 @@ describe('summarizeAccounts', () => {
 
   it('counts every generated movement exactly once', () => {
     const movements = inventMovements(createRandom(4), 1000)
-    const options = { names: ['Ada Neri'], texts: ['regalo'] }
+    const options = { names: ['Alice Black'], texts: ['regalo'] }
     const rows = listRows([importIng(movements, '1', 'F'), importSatispay(movements, '2', 'M')]).map((row) => ({ ...row, reason: findExclusion(row, options) }))
     const totals = summarizeAccounts(rows).flatMap(({ moneyIn, moneyOut, excluded }) => [moneyIn, moneyOut, ...excluded.values()])
     expect(totals.reduce((sum, { count }) => sum + count, 0)).toBe(2000)

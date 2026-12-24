@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findSharedAnswers, updateDraft } from '../../src/ui/draft.ts'
 
-const ANSWERS = { name: 'Bar Sport', category: '', owner: null, note: 'cena' }
+const ANSWERS = { name: 'Bar Turin', category: '', owner: null, note: 'dinner' }
 
 describe('updateDraft', () => {
   it('keeps the changes of all the fields', () => {
@@ -19,8 +19,8 @@ describe('updateDraft', () => {
 describe('findSharedAnswers', () => {
   it('shows only what is the same in all the movements', () => {
     const first = { answers: { ...ANSWERS, category: 'Bar', owner: 'F' as const } }
-    expect(findSharedAnswers([first])).toEqual({ name: 'Bar Sport', category: 'Bar', owner: 'F', note: '' })
-    expect(findSharedAnswers([first, { answers: { ...first.answers, category: 'Cene' } }])).toEqual({ name: 'Bar Sport', category: '', owner: 'F', note: '' })
+    expect(findSharedAnswers([first])).toEqual({ name: 'Bar Turin', category: 'Bar', owner: 'F', note: '' })
+    expect(findSharedAnswers([first, { answers: { ...first.answers, category: 'Dinners' } }])).toEqual({ name: 'Bar Turin', category: '', owner: 'F', note: '' })
     expect(findSharedAnswers([first, { answers: { ...first.answers, name: 'Other', owner: null } }])).toEqual({ name: '', category: 'Bar', owner: null, note: '' })
   })
 })

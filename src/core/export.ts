@@ -50,7 +50,7 @@ function isIncome(row: Row, incomeCategories: Settings['incomeCategories']): boo
 }
 
 /**
- * Writes one row: date, name, amount, category, "Di" and note. Expenses are positive in their tab, so a refund is negative.
+ * Writes one row: date, name, amount, category, "For" and note. Expenses are positive in their tab, so a refund is negative.
  * @param row - Ready movement.
  * @param tab - Where the row goes.
  */

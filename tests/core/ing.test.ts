@@ -20,17 +20,17 @@ describe('readIngExport', () => {
       { line: 2, kind: 'opening', amount: 100_000 },
       { line: 15, kind: 'closing', amount: 119_131 },
     ])
-    expect(unreadable).toEqual([{ line: 13, reason: 'DATA VALUTA is not a day', text: expect.stringContaining('Giorno Sbagliato') }])
+    expect(unreadable).toEqual([{ line: 13, reason: 'DATA VALUTA is not a day', text: expect.stringContaining('Wrong Day') }])
     expect(movements.map(({ line, date, name, amount, note }) => [line, date.toString(), name, amount, note])).toEqual([
-      [3, '2026-01-30', 'MERCATO 24', -5839, ''],
-      [4, '2026-02-01', 'Bar Sport', -120, ''],
-      [5, '2026-02-01', 'Bar Sport', -120, ''],
-      [6, '2026-02-03', 'Claudia Bianchi', -65_000, 'affitto; febbraio'],
-      [7, '2026-02-04', 'DITTA INVENTATA SRL', 103_500, 'stipendio gennaio'],
-      [8, '2026-02-05', 'Bianca Rossi', 2000, 'cena'],
+      [3, '2026-01-30', 'MARKET 24', -5839, ''],
+      [4, '2026-02-01', 'Bar Turin', -120, ''],
+      [5, '2026-02-01', 'Bar Turin', -120, ''],
+      [6, '2026-02-03', 'Claude Smith', -65_000, 'rent; February'],
+      [7, '2026-02-04', 'INVENTED COMPANY SRL', 103_500, 'January salary'],
+      [8, '2026-02-05', 'Billie White', 2000, 'dinner'],
       [9, '2026-02-05', 'Zoé Dupont', 3000, ''],
       [10, '2026-02-06', 'Satispay Europe S.A.', -5000, ''],
-      [11, '2026-02-07', 'Luce Chiara SPA', -2990, ''],
+      [11, '2026-02-07', 'Bright Light SPA', -2990, ''],
       [12, '2026-02-10', '', -10_000, ''],
       [14, '2026-02-10', '', -300, ''],
     ])
@@ -78,29 +78,29 @@ describe('readIngExport', () => {
   })
 
   it.each([
-    ['Pagamento Carta', 'Carta presso Bar presso la stazione - Transazione C-less', 'Bar presso la stazione'],
+    ['Pagamento Carta', 'Carta presso Bar presso the station - Transazione C-less', 'Bar presso the station'],
     ['Pagamento Carta', 'Carta presso Shop; Online', 'Shop; Online'],
-    ['Pagamento Carta', 'Carta senza negozio', ''],
-    ['Bonifico In Uscita', 'A favore di Ada Neri IBAN beneficiario IT00 Note: A favore di Bianca IBAN beneficiario', 'Ada Neri'],
-    ['Bonifico In Uscita', 'A favore di Ada Neri', ''],
-    ['Accredito Bonifico', 'Anagrafica Ordinante Ada Neri', 'Ada Neri'],
-    ['Accredito Bonifico', 'Anagrafica Ordinante Ada Neri Note:', 'Ada Neri'],
-    ['Addebito Diretto', 'Creditor id. X1 Luce Chiara SPA Id Mandato 2 Rif. altro nome', 'Luce Chiara SPA'],
-    ['Causale Mai Vista', 'Carta presso Bar Sport', ''],
+    ['Pagamento Carta', 'Card without a shop', ''],
+    ['Bonifico In Uscita', 'A favore di Alice Black IBAN beneficiario IT00 Note: A favore di Billie IBAN beneficiario', 'Alice Black'],
+    ['Bonifico In Uscita', 'A favore di Alice Black', ''],
+    ['Accredito Bonifico', 'Anagrafica Ordinante Alice Black', 'Alice Black'],
+    ['Accredito Bonifico', 'Anagrafica Ordinante Alice Black Note:', 'Alice Black'],
+    ['Addebito Diretto', 'Creditor id. X1 Bright Light SPA Id Mandato 2 Rif. other nome', 'Bright Light SPA'],
+    ['Never Seen Type', 'Carta presso Bar Turin', ''],
     ['Pagamento Carta', 'Carta presso Bar - Porto', 'Bar - Porto'],
     ['Pagamento Carta', 'Carta presso  - Transazione C-less', ''],
-    ['Accredito Bonifico', 'Anagrafica Ordinante  Note: cena', ''],
-    ['Accredito Bonifico', 'Anagrafica Ordinante Note: cena', ''],
-    ['Bonifico In Uscita', 'A favore di  IBAN beneficiario IT00 Note: altro IBAN beneficiario', ''],
+    ['Accredito Bonifico', 'Anagrafica Ordinante  Note: dinner', ''],
+    ['Accredito Bonifico', 'Anagrafica Ordinante Note: dinner', ''],
+    ['Bonifico In Uscita', 'A favore di  IBAN beneficiario IT00 Note: other IBAN beneficiario', ''],
     ['Addebito Diretto', 'Creditor id. X1 Id Mandato 2 Rif. y Id Mandato 3', ''],
-    ['Addebito Diretto', 'Creditor id. X1 Luce Chiara SPA Id Mandato 2 Rif. y Id Mandato 3', 'Luce Chiara SPA'],
+    ['Addebito Diretto', 'Creditor id. X1 Bright Light SPA Id Mandato 2 Rif. y Id Mandato 3', 'Bright Light SPA'],
   ])('in %s finds the name in "%s"', (type, description, name) => {
     expect(readDescription(type, description)?.name).toBe(name)
   })
 
   it('keeps the type, the whole description and everything after the first note', () => {
-    const description = 'Anagrafica Ordinante Ada Neri Note: cena Note: con Claudia'
-    expect(readDescription('Accredito Bonifico', description)).toMatchObject({ type: 'Accredito Bonifico', description, note: 'cena Note: con Claudia' })
+    const description = 'Anagrafica Ordinante Alice Black Note: dinner Note: con Claude'
+    expect(readDescription('Accredito Bonifico', description)).toMatchObject({ type: 'Accredito Bonifico', description, note: 'dinner Note: con Claude' })
   })
 
   it('reads the same movements when the lines end the Unix way', () => {
@@ -108,7 +108,7 @@ describe('readIngExport', () => {
   })
 
   it('refuses a file with another header', () => {
-    expect(() => readIngExport(`${ING_HEADER};ALTRO`)).toThrow(FileError)
+    expect(() => readIngExport(`${ING_HEADER};OTHER`)).toThrow(FileError)
     expect(() => readIngExport('Data;Nome;Importo\r\n01/02/2026;x;1')).toThrow(FileError)
     expect(() => readIngExport('')).toThrow(FileError)
     expect(isIngExport(fixture)).toBe(true)

@@ -5,7 +5,7 @@ import { updateDraft, type Draft } from './draft.ts'
 /** Id of the list of categories that the browser suggests while typing. */
 const CATEGORY_LIST = 'categories'
 
-/** Fields for name, category and "Di". Without a change they show the current answers. */
+/** Fields for name, category and "For". Without a change they show the current answers. */
 export function AnswerFields({ answers, draft, onDraft }: { answers: Answers; draft: Draft; onDraft: (draft: Draft) => void }) {
   const { name, category, owner } = { ...answers, ...draft }
   /** Adds the field that has just changed. */

@@ -4,7 +4,7 @@ import { decodeText } from '../../src/files/text.ts'
 
 describe('decodeText', () => {
   it('reads accents and removes the byte order mark', () => {
-    expect(decodeText(new TextEncoder().encode('\u{FEFF}Caffè €'))).toBe('Caffè €')
+    expect(decodeText(new TextEncoder().encode('\u{FEFF}Café €'))).toBe('Café €')
   })
 
   it('refuses text in another encoding instead of changing its letters', () => {

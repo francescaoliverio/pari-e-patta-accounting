@@ -4,9 +4,9 @@ import { parseJson } from '../../src/core/json.ts'
 import { readSettings } from '../../src/core/settings.ts'
 
 const SETTINGS = {
-  people: { F: ['Ada Neri', 'Ada N.'], M: ['Bianca Rossi'] },
-  excludedTexts: ['affitto casa'],
-  incomeCategories: { always: ['Stipendio', 'Extra'], onlyPositive: ['Regali'] },
+  people: { F: ['Alice Black', 'Alice B.'], M: ['Billie White'] },
+  excludedTexts: ['house rent'],
+  incomeCategories: { always: ['Salary', 'Extra'], onlyPositive: ['Gifts'] },
 }
 
 describe('readSettings', () => {
@@ -19,13 +19,13 @@ describe('readSettings', () => {
     [null, 'The settings file'],
     [[], 'The settings file'],
     [{}, 'people'],
-    [{ ...SETTINGS, people: { F: ['Ada Neri'] } }, 'people.M'],
-    [{ ...SETTINGS, people: { F: ['Ada Neri'], M: [] } }, 'people.M'],
-    [{ ...SETTINGS, people: { F: ['Ada Neri', 3], M: ['Bianca Rossi'] } }, 'people.F[1]'],
+    [{ ...SETTINGS, people: { F: ['Alice Black'] } }, 'people.M'],
+    [{ ...SETTINGS, people: { F: ['Alice Black'], M: [] } }, 'people.M'],
+    [{ ...SETTINGS, people: { F: ['Alice Black', 3], M: ['Billie White'] } }, 'people.F[1]'],
     [{ ...SETTINGS, excludedTexts: ['ok', ' '] }, 'excludedTexts[1]'],
-    [{ ...SETTINGS, excludedTexts: 'affitto' }, 'excludedTexts'],
+    [{ ...SETTINGS, excludedTexts: 'rent' }, 'excludedTexts'],
     [{ ...SETTINGS, incomeCategories: { always: [] } }, 'incomeCategories.onlyPositive'],
-    [{ ...SETTINGS, incomeCategories: { always: ['Regali'], onlyPositive: ['regali'] } }, 'regali'],
+    [{ ...SETTINGS, incomeCategories: { always: ['Gifts'], onlyPositive: ['gifts'] } }, 'gifts'],
   ])('refuses %j and says that the problem is in %s', (value, path) => {
     expect(() => readSettings(value)).toThrow(FileError)
     expect(() => readSettings(value)).toThrow(path)

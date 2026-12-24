@@ -23,13 +23,13 @@ afterAll(() => {
 
 describe('readSheet', () => {
   it('reads texts and numbers by cell reference, not by position', async () => {
-    const rows = await readRows('<row r="1"><c r="B1"><v>-12.34</v></c><c r="AA1" t="str"><v>Caffè &amp; tè</v></c></row><row r="4"><c r="C4" t="str"><v>x</v></c></row>')
+    const rows = await readRows('<row r="1"><c r="B1"><v>-12.34</v></c><c r="AA1" t="str"><v>Café &amp; tè</v></c></row><row r="4"><c r="C4" t="str"><v>x</v></c></row>')
     expect(rows).toEqual([
       {
         line: 1,
         cells: new Map<string, string | number>([
           ['B', -12.34],
-          ['AA', 'Caffè & tè'],
+          ['AA', 'Café & tè'],
         ]),
       },
       { line: 4, cells: new Map([['C', 'x']]) },

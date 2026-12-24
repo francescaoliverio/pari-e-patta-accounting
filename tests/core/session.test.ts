@@ -6,8 +6,8 @@ import { EMPTY_HISTORY, sessionReducer, type Edit, type SessionAction, type Sess
 import type { Settings } from '../../src/core/settings.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
 
-const SETTINGS: Settings = { people: { F: ['Ada Neri'], M: ['Bianca Rossi'] }, excludedTexts: ['affitto'], incomeCategories: { always: ['Stipendio'], onlyPositive: ['Regali'] } }
-const RULE: Rule = { match: 'exact', text: 'bar sport', name: 'Bar', category: 'Colazione', owner: '2' }
+const SETTINGS: Settings = { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: ['rent'], incomeCategories: { always: ['Salary'], onlyPositive: ['Gifts'] } }
+const RULE: Rule = { match: 'exact', text: 'bar turin', name: 'Bar', category: 'Breakfast', owner: '2' }
 
 /** Applies actions one after the other. */
 const run = (actions: readonly SessionAction[], start: SessionHistory = EMPTY_HISTORY) => actions.reduce(sessionReducer, start)
@@ -24,9 +24,9 @@ const showEdited = (movement: Partial<Movement>, changes: Partial<Edit>, rules =
 
 describe('listSessionRows', () => {
   it('is ready when a rule gives every answer, and to review when one is missing', () => {
-    expect(show(start([ingFile([{}, { name: 'Mercato' }])]))).toEqual([
-      ['ready', null, 'Bar', 'Colazione', '2', ''],
-      ['review', null, 'Mercato', '', null, ''],
+    expect(show(start([ingFile([{}, { name: 'Market' }])]))).toEqual([
+      ['ready', null, 'Bar', 'Breakfast', '2', ''],
+      ['review', null, 'Market', '', null, ''],
     ])
   })
 
@@ -36,19 +36,19 @@ describe('listSessionRows', () => {
   })
 
   it('prefers the answers of the user, and goes back to the rule when they are emptied', () => {
-    expect(showEdited({}, { category: ' Cena ', owner: 'F', note: ' con Claudia ' })).toEqual(['ready', null, 'Bar', 'Cena', 'F', 'con Claudia'])
-    expect(showEdited({}, { category: '  ' })).toEqual(['ready', null, 'Bar', 'Colazione', '2', ''])
+    expect(showEdited({}, { category: ' Dinner ', owner: 'F', note: ' con Claude ' })).toEqual(['ready', null, 'Bar', 'Dinner', 'F', 'con Claude'])
+    expect(showEdited({}, { category: '  ' })).toEqual(['ready', null, 'Bar', 'Breakfast', '2', ''])
   })
 
   it('never makes ready something unknown, unless the user answers', () => {
-    const unknown = { type: 'Causale Mai Vista' }
-    expect(showEdited(unknown, {})).toEqual(['review', null, 'Bar Sport', '', null, ''])
+    const unknown = { type: 'Never Seen Type' }
+    expect(showEdited(unknown, {})).toEqual(['review', null, 'Bar Turin', '', null, ''])
     expect(showEdited(unknown, { category: 'Bar', owner: '2' })?.[0]).toBe('ready')
-    expect(show(start([satispayFile([{ status: 'Stato Nuovo' }])]))[0]?.[0]).toBe('review')
+    expect(show(start([satispayFile([{ status: 'New Status' }])]))[0]?.[0]).toBe('review')
   })
 
   it('excludes for a reason, by hand, and recovers', () => {
-    const rent = { description: 'affitto', name: 'Bar Sport' }
+    const rent = { description: 'rent', name: 'Bar Turin' }
     expect(showEdited(rent, {})?.slice(0, 2)).toEqual(['excluded', 'excluded-text'])
     expect(showEdited(rent, { exclusion: 'recover' })?.slice(0, 2)).toEqual(['ready', null])
     expect(showEdited(rent, { exclusion: 'exclude' })?.slice(0, 2)).toEqual(['excluded', 'by-hand'])
@@ -66,11 +66,11 @@ describe('listSessionRows', () => {
 
   it('counts once a payment that was waiting and is now approved, with the answers given before', () => {
     const waiting = start([satispayFile([{ status: 'In corso' }])])
-    const answered = run([{ type: 'edit', ids: ['1:2'], changes: { category: 'Cena', owner: 'F', note: 'mine', exclusion: 'recover' } }], waiting)
+    const answered = run([{ type: 'edit', ids: ['1:2'], changes: { category: 'Dinner', owner: 'F', note: 'mine', exclusion: 'recover' } }], waiting)
     const history = run([{ type: 'import', file: satispayFile([{}]) }], answered)
     expect(show(history)).toEqual([
-      ['excluded', 'duplicate', 'Bar', 'Cena', 'F', 'mine'],
-      ['ready', null, 'Bar', 'Cena', 'F', 'mine'],
+      ['excluded', 'duplicate', 'Bar', 'Dinner', 'F', 'mine'],
+      ['ready', null, 'Bar', 'Dinner', 'F', 'mine'],
     ])
     expect(show(run([{ type: 'edit', ids: ['1:2'], changes: { exclusion: 'recover' } }], history))[0]?.[1]).toBe('duplicate')
     const excluded = run(
@@ -96,12 +96,12 @@ describe('listSessionRows', () => {
     const history = run(
       [
         { type: 'edit', ids: ['2:2'], changes: { exclusion: 'recover' } },
-        { type: 'edit', ids: ['2:2'], changes: { category: 'Regali', note: 'mine' } },
+        { type: 'edit', ids: ['2:2'], changes: { category: 'Gifts', note: 'mine' } },
         { type: 'edit', ids: ['2:2'], changes: { exclusion: 'exclude' } },
       ],
       start([ingFile([{}]), ingFile([{}])]),
     )
-    expect(show(history)[0]).toEqual(['ready', null, 'Bar', 'Colazione', '2', ''])
+    expect(show(history)[0]).toEqual(['ready', null, 'Bar', 'Breakfast', '2', ''])
     expect(show(run([{ type: 'import', file: satispayFile([{}]) }], history)).slice(0, 2)).toEqual(show(history))
   })
 
@@ -132,8 +132,8 @@ describe('listSessionRows', () => {
   it('excludes the transfers with either person, and says first that a movement is a copy', () => {
     const files = [
       ingFile([
-        { type: 'Bonifico In Uscita', name: 'Neri Ada' },
-        { type: 'Bonifico In Uscita', name: 'Bianca Rossi' },
+        { type: 'Bonifico In Uscita', name: 'Black Alice' },
+        { type: 'Bonifico In Uscita', name: 'Billie White' },
       ]),
     ]
     expect(show(start(files)).map(([, reason]) => reason)).toEqual(['between-us', 'between-us'])
@@ -141,23 +141,23 @@ describe('listSessionRows', () => {
   })
 
   it('works without settings and rules', () => {
-    expect(show(run([{ type: 'import', file: ingFile([{ description: 'affitto' }]) }]))).toEqual([['review', null, 'Bar Sport', '', null, '']])
+    expect(show(run([{ type: 'import', file: ingFile([{ description: 'rent' }]) }]))).toEqual([['review', null, 'Bar Turin', '', null, '']])
   })
 })
 
 describe('sessionReducer', () => {
   it('answers many movements, then changes one of them', () => {
-    const files = [ingFile([{ name: 'Mercato' }, { name: 'Mercato' }])]
+    const files = [ingFile([{ name: 'Market' }, { name: 'Market' }])]
     const history = run(
       [
-        { type: 'edit', ids: ['1:2', '1:3'], changes: { category: 'Spesa', owner: '2' } },
+        { type: 'edit', ids: ['1:2', '1:3'], changes: { category: 'Groceries', owner: '2' } },
         { type: 'edit', ids: ['1:3'], changes: { owner: 'M' } },
       ],
       start(files),
     )
     expect(show(history)).toEqual([
-      ['ready', null, 'Mercato', 'Spesa', '2', ''],
-      ['ready', null, 'Mercato', 'Spesa', 'M', ''],
+      ['ready', null, 'Market', 'Groceries', '2', ''],
+      ['ready', null, 'Market', 'Groceries', 'M', ''],
     ])
   })
 

@@ -11,11 +11,11 @@ import { importIng, importSatispay } from '../support/files.ts'
 import { inventMovements } from '../support/movements.ts'
 import { createRandom, type Random } from '../support/random.ts'
 
-const SETTINGS: Settings = { people: { F: ['Neri Ada'], M: ['Bianca Rossi'] }, excludedTexts: ['compleanno'], incomeCategories: { always: ['Extra'], onlyPositive: ['Regali'] } }
+const SETTINGS: Settings = { people: { F: ['Black Alice'], M: ['Billie White'] }, excludedTexts: ['birthday'], incomeCategories: { always: ['Extra'], onlyPositive: ['Gifts'] } }
 const RULES: Rule[] = [
-  { match: 'exact', text: 'bar sport', name: 'Bar Sport', category: 'Bar', owner: '2' },
+  { match: 'exact', text: 'bar turin', name: 'Bar Turin', category: 'Bar', owner: '2' },
   { match: 'contains', text: 'online', name: 'Shop', category: null, owner: null },
-  { match: 'contains', text: 'libri', name: null, category: 'Regali', owner: 'F' },
+  { match: 'contains', text: 'books', name: null, category: 'Gifts', owner: 'F' },
 ]
 
 /** Imports two overlapping files for each person, and loads settings and rules. */
@@ -37,9 +37,9 @@ function importAll(random: Random, count: number): SessionHistory {
 function inventEdit(random: Random, ids: readonly string[]): SessionAction {
   const chosen = Array.from({ length: random.integer(1, 40) }, () => random.pick(ids))
   const changes = random.pick([
-    { category: random.pick(['Bar', 'Extra', 'Regali', '', 'a\tb']), owner: random.pick(['F', 'M', '2', null] as const) },
-    { name: random.pick(['Nuovo nome', '', '=nome', 'due\n righe']) },
-    { note: random.pick(['nota', '', '"virgolette']) },
+    { category: random.pick(['Bar', 'Extra', 'Gifts', '', 'a\tb']), owner: random.pick(['F', 'M', '2', null] as const) },
+    { name: random.pick(['New name', '', '=name', 'two\n lines']) },
+    { note: random.pick(['note', '', '"quotes']) },
     { exclusion: random.pick(['exclude', 'recover', null] as const) },
   ])
   return { type: 'edit', ids: chosen, changes }

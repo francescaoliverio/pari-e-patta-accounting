@@ -10,9 +10,9 @@ const SESSION: Session = {
     ingFile([{}], { id: '1', balanceRows: [{ line: 1, kind: 'opening', amount: -5 }], unreadable: [{ line: 9, reason: 'why', text: 'a;b' }] }),
     satispayFile([{ balanceAfter: 0, note: ' two\tspaces ' }], { id: '2', holder: 'M' }),
   ],
-  settings: { people: { F: ['Ada Neri'], M: ['Bianca Rossi'] }, excludedTexts: [], incomeCategories: { always: [], onlyPositive: [] } },
+  settings: { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: [], incomeCategories: { always: [], onlyPositive: [] } },
   rules: [{ match: 'contains', text: 'bar', name: null, category: 'Bar', owner: '2' }],
-  edits: { '2:2': { name: null, category: 'Cena', owner: 'F', note: '', exclusion: 'recover' } },
+  edits: { '2:2': { name: null, category: 'Dinner', owner: 'F', note: '', exclusion: 'recover' } },
 }
 
 /** Saves the session, replaces one piece of the text and reads it back. */
@@ -47,7 +47,7 @@ describe('readSession', () => {
     ['"status":"Approvato"', '"status":null', 'files[1] has Satispay movements without status'],
     ['"externalId":"id-0"', '"externalId":null', 'files[1] has Satispay movements without status or ID'],
     ['"amount":-120', '"amount":-1e300', 'files[0].movements[0].amount'],
-    ['"name":"Bar Sport"', '"name":5', 'files[0].movements[0].name'],
+    ['"name":"Bar Turin"', '"name":5', 'files[0].movements[0].name'],
     ['"kind":"opening"', '"kind":"first"', 'balanceRows[0].kind'],
     ['"owner":"F"', '"owner":"both"', 'edits.2:2.owner'],
     ['"exclusion":"recover"', '"exclusion":true', 'edits.2:2.exclusion'],

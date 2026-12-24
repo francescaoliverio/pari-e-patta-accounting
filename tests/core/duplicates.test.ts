@@ -37,7 +37,7 @@ describe('findDuplicates', () => {
   })
 
   it('keeps a status never seen before, in any order, so that the user sees it', () => {
-    const [waiting, approved, unknown] = [{ status: 'In corso' }, {}, { status: 'Stato Nuovo' }]
+    const [waiting, approved, unknown] = [{ status: 'In corso' }, {}, { status: 'New Status' }]
     const files = [satispayFile([approved], { id: '1' }), satispayFile([unknown], { id: '2' }), satispayFile([waiting], { id: '3' })]
     expect(findDuplicates(listRows(files))).toEqual(
       new Map([

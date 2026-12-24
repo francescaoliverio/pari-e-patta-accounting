@@ -30,7 +30,7 @@ export function findExclusion(row: FileRow, options: ExclusionOptions): Exclude<
 }
 
 /**
- * Compares two names of people, with the words in any order: `Ada Neri` is `NERI ADA`.
+ * Compares two names of people, with the words in any order: `Alice Black` is `BLACK ALICE`.
  * @param first - Name of a person.
  * @param second - Name to compare it with.
  */

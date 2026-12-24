@@ -14,9 +14,9 @@ export type InventedMovement = {
 }
 
 const KINDS: readonly InventedKind[] = ['payment', 'payment', 'payment', 'payment', 'refund', 'sent', 'received', 'topUp', 'savings']
-const SHOPS = ['Bar Sport', "Forno D'Angelo", 'Caffè Città', 'Libri & Co', 'Shop; Online', 'MERCATO 24', '"Da Maria" Pizzeria', '=Uguale']
-const PEOPLE = ['Ada Neri', 'Rossi Bianca', 'Claudia Bianchi', 'Dina Gialli']
-const NOTES = ['', '', 'grazie', 'Regalo di compleanno', 'cena; divisa in due', 'perché sì']
+const SHOPS = ['Bar Turin', "D'Angelo Bakery", 'Café Zoë', 'Books & Co', 'Shop; Online', 'MARKET 24', '"Maria" Pizzeria', '=Equal']
+const PEOPLE = ['Alice Black', 'White Billie', 'Claude Smith', 'Diane Doe']
+const NOTES = ['', '', 'thanks', 'Birthday gift', 'dinner; split in two', 'two cafés']
 
 /** The amounts most likely to break the reading come up often: zero, single cents, thousands. */
 const TRICKY_CENTS = [0, 1, 9, 10, 99, 100, 101, 99_999, 100_000, 103_500, 123_456_789]

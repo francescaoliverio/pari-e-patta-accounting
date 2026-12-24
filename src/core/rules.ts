@@ -3,7 +3,7 @@ import { readAll, readChoice, readList, readObject, readText } from './json.ts'
 import type { Person } from './movement.ts'
 import { normalizeText } from './text.ts'
 
-/** Whose expense it is, with the values of the column "Di" in the sheet. `2` means both. */
+/** Whose expense it is, with the values of the column "For" in the sheet. `2` means both. */
 export type Owner = Person | '2'
 
 export const OWNERS: readonly Owner[] = ['F', 'M', '2']
@@ -125,7 +125,7 @@ export function readOptional<Value>(value: unknown, path: string, read: (value: 
 }
 
 /**
- * Checks a value of the column "Di".
+ * Checks a value of the column "For".
  * @param value - Value to check.
  * @param path - Where the value is in the file, for the error.
  */
