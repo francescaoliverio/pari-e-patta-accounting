@@ -12,6 +12,7 @@ export const SETTINGS: Settings = {
   both: '2',
   categories: [],
   incomeCategories: { always: ['Salary'], onlyPositive: ['Gifts'] },
+  nameCleaning: { keepAfter: ['SumUp *'], remove: ['Srl'] },
 }
 
 /**

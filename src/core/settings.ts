@@ -3,6 +3,7 @@ import { readList, readObject, readText } from './json.ts'
 import type { Person } from './movement.ts'
 import type { NameRule } from './names.ts'
 import type { Letters } from './owner.ts'
+import type { NameCleaning } from './suggested-name.ts'
 import { normalizeText } from './text.ts'
 
 /** One of the two people. */
@@ -24,6 +25,7 @@ export type Settings = {
   categories: string[]
   /** Categories that go in the income tab: always, or only when money comes in. */
   incomeCategories: { always: string[]; onlyPositive: string[] }
+  nameCleaning: NameCleaning
 }
 
 export const EMPTY_SETTINGS: Settings = {
@@ -31,6 +33,7 @@ export const EMPTY_SETTINGS: Settings = {
   both: '2',
   categories: [],
   incomeCategories: { always: [], onlyPositive: [] },
+  nameCleaning: { keepAfter: [], remove: [] },
 }
 
 /**
@@ -65,9 +68,16 @@ export function isSameSettings(first: Settings, second: Settings, take: (setting
  * @param settings - Settings of the user.
  */
 export function writeSettings(settings: Settings): Record<string, unknown> {
-  const { people, both, categories, incomeCategories } = settings
+  const { people, both, categories, incomeCategories, nameCleaning } = settings
   const { always, onlyPositive } = incomeCategories
-  return { people: [people.A, people.B].map(({ letter, name, accountNames }) => ({ letter, name, accountNames })), both, categories, incomeCategories: { always, onlyPositive } }
+  const { keepAfter, remove } = nameCleaning
+  return {
+    people: [people.A, people.B].map(({ letter, name, accountNames }) => ({ letter, name, accountNames })),
+    both,
+    categories,
+    incomeCategories: { always, onlyPositive },
+    nameCleaning: { keepAfter, remove },
+  }
 }
 
 /**
@@ -83,7 +93,7 @@ export function readSettings(value: unknown, current: Settings | null): Settings
     if (typeof name !== 'string') throw new FileError(`${path}.name should be a text`)
     return { letter: readText(person['letter'], `${path}.letter`), name: name.trim(), accountNames: readList(person['accountNames'], `${path}.accountNames`, readText) }
   })
-  return checkSettings({ people: placePeople(people, current), both: readText(settings['both'], 'both'), ...readCategories(settings) })
+  return checkSettings({ people: placePeople(people, current), both: readText(settings['both'], 'both'), ...readCategories(settings), nameCleaning: readNameCleaning(settings['nameCleaning']) })
 }
 
 /**
@@ -98,7 +108,7 @@ export function readOldSettings(value: unknown, current: Settings): Settings {
     if (accountNames.length === 0) throw new FileError(`people.${letter} should have at least one name`)
     return { letter, name: '', accountNames }
   })
-  return checkSettings({ people: placePeople(people, current), both: EMPTY_SETTINGS.both, ...readCategories(settings) })
+  return checkSettings({ people: placePeople(people, current), both: EMPTY_SETTINGS.both, ...readCategories(settings), nameCleaning: EMPTY_SETTINGS.nameCleaning })
 }
 
 /**
@@ -139,6 +149,16 @@ function readCategories(settings: Record<string, unknown>): Pick<Settings, 'cate
     categories: [...new Set(readList(settings['categories'] ?? [], 'categories', readText))],
     incomeCategories: { always: readList(income['always'], 'incomeCategories.always', readText), onlyPositive: readList(income['onlyPositive'], 'incomeCategories.onlyPositive', readText) },
   }
+}
+
+/**
+ * Reads what to take off the names. A file can do without it.
+ * @param value - Part of the file about it.
+ */
+function readNameCleaning(value: unknown): NameCleaning {
+  if (value === undefined) return EMPTY_SETTINGS.nameCleaning
+  const { keepAfter, remove } = readObject(value, 'nameCleaning')
+  return { keepAfter: readList(keepAfter ?? [], 'nameCleaning.keepAfter', readText), remove: readList(remove ?? [], 'nameCleaning.remove', readText) }
 }
 
 /**

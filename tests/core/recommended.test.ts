@@ -3,7 +3,7 @@ import { listSavedRules } from '../../src/core/names.ts'
 import { listSessionRows } from '../../src/core/session-rows.ts'
 import type { SessionHistory } from '../../src/core/session.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
-import { nameRule, run, startWith } from '../support/session.ts'
+import { load, nameRule, run, SETTINGS, shops, showAnswers, startWith } from '../support/session.ts'
 
 const TOP_UP = { type: 'Addebito Diretto', name: 'SATISPAY EUROPE S.A.', description: "Creditor id. X Satispay Europe S.A. Id Mandato 1 Ricarica dell'app Satispay" }
 
@@ -40,6 +40,19 @@ describe('addRecommended', () => {
     const types = ['a un Negozio', 'a una Persona', 'da una Persona', 'Rimborso', 'PagoPA', 'Carta Regalo', 'Regalo Ricevuto']
     const history = run(startWith([satispayFile(types.map((type) => ({ type }))), ingFile([{}, { type: 'Giroconto' }])]), { type: 'addRecommended' })
     expect(show(history).filter(([, reason]) => reason !== null)).toEqual([])
+  })
+
+  it('makes the names shorter, and keeps together the payments of PayPal', () => {
+    const start = run(
+      startWith([ingFile(shops('SumUp  *BAR SUNNY S.R.L.', 'PAYPAL *SHOP 12', 'SumUp *PayPal'))]),
+      load({ settings: { ...SETTINGS, nameCleaning: { keepAfter: [], remove: ['snc', 'spa'] } } }),
+    )
+    expect(showAnswers(start)[0]).toBe('SumUp  *BAR SUNNY S.R.L., -, -')
+    const history = run(start, { type: 'addRecommended' })
+    expect(showAnswers(history)).toEqual(['Bar Sunny, -, -', 'PayPal, -, -', 'PayPal, -, -'])
+    const { nameCleaning } = history.session.settings
+    expect(nameCleaning.remove.slice(0, 3)).toEqual(['snc', 'spa', 'Srls'])
+    expect(nameCleaning.remove).not.toContain('Snc')
   })
 
   it('keeps what the user decided about a text or a name, and adds nothing twice', () => {

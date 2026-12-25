@@ -7,8 +7,8 @@ import { WHOLE_PERIOD, type Period } from './period.ts'
 import { addRecommended } from './recommended.ts'
 import type { Row } from './row.ts'
 import { editRows, lockRows, splitMovement, unlockRows } from './session-edits.ts'
-import { addExclusions, addText, loadRules, nameRows, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
-import { EMPTY_SETTINGS, isSameSettings, type Settings } from './settings.ts'
+import { addExclusions, addText, changeSettings, loadRules, nameRows, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
+import { EMPTY_SETTINGS, type Settings } from './settings.ts'
 import type { Splits } from './splits.ts'
 
 /** What the user decided about a movement. `null` means no decision: the defaults and the automatic exclusions apply. */
@@ -126,8 +126,7 @@ function findDownloaded(config: LoadedConfig, previous: Config): Config {
  */
 function loadConfig(session: Session, config: LoadedConfig): Session {
   const { settings, rules, exclusions } = config
-  const next = settings && !isSameSettings(settings, session.settings) ? { ...session, settings } : session
-  return addExclusions(loadRules(next, rules), exclusions)
+  return addExclusions(loadRules(settings ? changeSettings(session, settings) : session, rules), exclusions)
 }
 
 /**

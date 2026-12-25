@@ -5,7 +5,13 @@ import { EMPTY_SETTINGS, readOldExclusions, readOldSettings, readSettings, write
 
 const PERSON = { letter: 'F', name: 'Alice', accountNames: ['Alice Black', 'Alice B.'] }
 const OTHER = { letter: 'M', name: '', accountNames: ['Billie White'] }
-const FILE = { people: [PERSON, OTHER], both: '2', categories: ['Gifts', 'Bar'], incomeCategories: { always: ['Salary', 'Extra'], onlyPositive: ['Gifts'] } }
+const FILE = {
+  people: [PERSON, OTHER],
+  both: '2',
+  categories: ['Gifts', 'Bar'],
+  incomeCategories: { always: ['Salary', 'Extra'], onlyPositive: ['Gifts'] },
+  nameCleaning: { keepAfter: ['SumUp *'], remove: ['Srl'] },
+}
 const SETTINGS: Settings = { ...FILE, people: { A: PERSON, B: OTHER } }
 const OLD_FILE = { ...FILE, people: { F: PERSON.accountNames, M: OTHER.accountNames } }
 
@@ -22,9 +28,9 @@ describe('readSettings', () => {
     expect(readSettings({ ...FILE, people: [{ ...PERSON, letter: 'B' }, OTHER] }, null).people.A.letter).toBe('B')
   })
 
-  it('keeps the order of the categories, once each, and does without them and without names', () => {
-    const { categories: _, ...old } = FILE
-    expect(readSettings(old, null).categories).toEqual([])
+  it('keeps the order of the categories, once each, and does without them, without names and without anything to take off them', () => {
+    const { categories: _, nameCleaning: __, ...old } = FILE
+    expect(readSettings(old, null)).toMatchObject({ categories: [], nameCleaning: { keepAfter: [], remove: [] } })
     expect(readSettings({ ...FILE, categories: ['Gifts', ' Bar', 'Bar'] }, null).categories).toEqual(['Gifts', 'Bar'])
     expect(readSettings({ ...FILE, people: [{ letter: 'F', accountNames: [] }, OTHER] }, null).people.A).toEqual({ letter: 'F', name: '', accountNames: [] })
   })
@@ -41,6 +47,7 @@ describe('readSettings', () => {
     [{ ...FILE, both: 'M' }, 'different letters'],
     [{ ...FILE, both: '' }, 'both'],
     [{ ...FILE, categories: ['Bar', ''] }, 'categories[1]'],
+    [{ ...FILE, nameCleaning: { keepAfter: [''] } }, 'nameCleaning.keepAfter[0]'],
     [{ ...FILE, incomeCategories: { always: [] } }, 'incomeCategories.onlyPositive'],
     [{ ...FILE, incomeCategories: { always: ['Gifts'], onlyPositive: ['gifts'] } }, 'gifts'],
   ])('refuses %j and says that the problem is in %s', (value, path) => {
@@ -51,7 +58,7 @@ describe('readSettings', () => {
 
 describe('readOldSettings', () => {
   it('takes the letters from the keys of the people, in any order', () => {
-    const settings = { ...SETTINGS, people: { A: { ...PERSON, name: '' }, B: OTHER } }
+    const settings = { ...SETTINGS, people: { A: { ...PERSON, name: '' }, B: OTHER }, nameCleaning: { keepAfter: [], remove: [] } }
     expect(readOldSettings(OLD_FILE, EMPTY_SETTINGS)).toEqual(settings)
     expect(readOldSettings({ ...OLD_FILE, people: { M: OTHER.accountNames, F: PERSON.accountNames } }, SETTINGS)).toEqual(settings)
   })

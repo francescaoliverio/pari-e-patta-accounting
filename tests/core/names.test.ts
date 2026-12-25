@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { areSameRules, findDifferences, createNameFinder, findSavedState, isRecognized, type FileTexts, type NameEntry, type NameRule, type Recognition } from '../../src/core/names.ts'
+import { createNameCleaner } from '../../src/core/suggested-name.ts'
 
 const RULE: NameRule = {
   name: 'Bar Turin',
@@ -59,6 +60,7 @@ describe('isRecognized', () => {
 })
 
 describe('createNameFinder', () => {
+  const clean = createNameCleaner({ keepAfter: ['SumUp *'], remove: [] })
   const names = [
     entry('Short', { match: 'contains', text: 'bar' }),
     entry('Long', { match: 'contains', text: 'bar turin' }),
@@ -73,7 +75,14 @@ describe('createNameFinder', () => {
     ['Market', undefined],
     ['', undefined],
   ])('finds for "%s" the name %s: whole text first, then the longest part', (content, expected) => {
-    expect(createNameFinder(names)(named(content))?.name).toBe(expected)
+    expect(createNameFinder(names, clean)(named(content))?.name).toBe(expected)
+  })
+
+  it('looks for the whole text of the file, then for the one without the card reader', () => {
+    const sun = entry('Sun', { match: 'exact', text: 'bar sunny' })
+    expect(createNameFinder([sun], clean)(named('SumUp  *BAR SUNNY'))?.name).toBe('Sun')
+    expect(createNameFinder([sun, entry('Kiosk', { match: 'exact', text: 'sumup *bar sunny' })], clean)(named('SumUp  *BAR SUNNY'))?.name).toBe('Kiosk')
+    expect(createNameFinder([entry('PayPal', { match: 'contains', text: 'paypal' }), entry('Films', { match: 'exact', text: 'paypal *films' })], clean)(named('PayPal *FILMS'))?.name).toBe('Films')
   })
 
   it('looks first in the type, then in all the texts, then in the name', () => {
@@ -82,18 +91,18 @@ describe('createNameFinder', () => {
       entry('Shop', { match: 'exact', text: 'bar turin' }),
       entry('Rent', { match: 'contains', in: 'anywhere', text: 'house rent' }),
     ]
-    const find = createNameFinder([...names, rent, shop, savings])
+    const find = createNameFinder([...names, rent, shop, savings], clean)
     expect(find(named('Bar Turin', { type: 'Deposito Risparmi' }))?.name).toBe('Savings')
     expect(find(named('Bar Turin', { type: 'Deposito Risparmi', note: 'house rent' }))?.name).toBe('Savings')
     expect(find(named('Bar Turin', { note: 'HOUSE  rent' }))?.name).toBe('Rent')
-    expect(createNameFinder([rent, shop])(named('Bar Turin'))?.name).toBe('Shop')
-    expect(createNameFinder([savings, entry('Deposits', { match: 'exact', in: 'type', text: 'deposito risparmi' })])(named('', { type: 'Deposito Risparmi' }))?.name).toBe('Deposits')
+    expect(createNameFinder([rent, shop], clean)(named('Bar Turin'))?.name).toBe('Shop')
+    expect(createNameFinder([savings, entry('Deposits', { match: 'exact', in: 'type', text: 'deposito risparmi' })], clean)(named('', { type: 'Deposito Risparmi' }))?.name).toBe('Deposits')
   })
 
   it('does not depend on the order of the names, also with texts of the same length', () => {
-    expect(createNameFinder(names)(named('sun bar'))?.name).toBe('Short')
-    expect(createNameFinder(names.toReversed())(named('sun bar'))?.name).toBe('Short')
-    expect(createNameFinder(names.toReversed())(named('Bar Turin 2'))?.name).toBe('Long')
+    expect(createNameFinder(names, clean)(named('sun bar'))?.name).toBe('Short')
+    expect(createNameFinder(names.toReversed(), clean)(named('sun bar'))?.name).toBe('Short')
+    expect(createNameFinder(names.toReversed(), clean)(named('Bar Turin 2'))?.name).toBe('Long')
   })
 })
 

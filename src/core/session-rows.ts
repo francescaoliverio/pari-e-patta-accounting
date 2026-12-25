@@ -7,6 +7,7 @@ import { createNameFinder, isRecognized, normalizeTexts, type NameEntry } from '
 import type { Answers, Row, RowState } from './row.ts'
 import type { Edit, Session } from './session.ts'
 import { listParts, partId } from './splits.ts'
+import { createNameCleaner } from './suggested-name.ts'
 import { normalizeText } from './text.ts'
 
 /** A movement or a part of it, before its answers are worked out. */
@@ -22,7 +23,7 @@ export function listSessionRows(session: Session): Row[] {
   const duplicates = findDuplicates(fileRows)
   const people = [...settings.people.A.accountNames, ...settings.people.B.accountNames]
   const entries = new Map(names.map((entry) => [normalizeText(entry.name), entry]))
-  const nameOf = createNaming(names)
+  const nameOf = createNaming(names, createNameCleaner(settings.nameCleaning))
   return fileRows
     .flatMap((row) => splitRow(row, session))
     .map(({ row, edit, ...part }) => {
@@ -60,14 +61,15 @@ function splitRow(row: FileRow, session: Session): Part[] {
 }
 
 /**
- * Prepares the choice of the name: the one given to the movement, then the one that recognizes its text, then the text itself. The same name is written always in the same way, because it is one group and one name in the sheet.
+ * Prepares the choice of the name: the one given to the movement, then the one that recognizes its text, then the one proposed from the text. The same name is written always in the same way, because it is one group and one name in the sheet.
  * @param names - Names in use.
+ * @param suggestName - Proposes a name from the text of the file.
  */
-function createNaming(names: readonly NameEntry[]): (row: FileRow, edit: Edit) => string {
-  const find = createNameFinder(names)
+function createNaming(names: readonly NameEntry[], suggestName: (text: string) => string): (row: FileRow, edit: Edit) => string {
+  const find = createNameFinder(names, suggestName)
   const spellings = new Map(names.map(({ name }) => [normalizeText(name), name]))
   return ({ movement }, edit) => {
-    const name = edit.name ?? find(movement)?.name ?? movement.name
+    const name = edit.name ?? find(movement)?.name ?? suggestName(movement.name)
     const key = normalizeText(name)
     const spelling = spellings.get(key)
     if (spelling === undefined) spellings.set(key, name)

@@ -66,10 +66,11 @@ function containsFromWordStart(content: string, text: string): boolean {
 }
 
 /**
- * Prepares the search of the name of a movement. The rules for the type come first, then the ones for all the texts: they are there to tell apart what the name alone cannot. Then come the whole name and the longest part. With the same length the first in alphabetical order wins, so the result never depends on the order of the names.
+ * Prepares the search of the name of a movement. The rules for the type come first, then the ones for all the texts: they are there to tell apart what the name alone cannot. Then come the whole name, the whole name as it is proposed for the sheet, and the longest part. With the same length the first in alphabetical order wins, so the result never depends on the order of the names.
  * @param names - Names in use.
+ * @param suggestName - Proposes a name from the text of the file.
  */
-export function createNameFinder(names: readonly NameEntry[]): (movement: FileTexts) => NameEntry | null {
+export function createNameFinder(names: readonly NameEntry[], suggestName: (text: string) => string): (movement: FileTexts) => NameEntry | null {
   const texts = names.flatMap((entry) => entry.recognizedBy.map((recognition) => ({ entry, recognition })))
   const whole = new Map(texts.filter(({ recognition }) => isWholeName(recognition)).map(({ entry, recognition }) => [recognition.text, entry]))
   const others = Map.groupBy(
@@ -80,7 +81,7 @@ export function createNameFinder(names: readonly NameEntry[]): (movement: FileTe
     const wanted = normalizeTexts(movement)
     /** Finds the first rule for a place that recognizes the movement. */
     const find = (place: 'type' | 'anywhere' | 'name') => others.get(place)?.find(({ recognition }) => isRecognized(wanted, recognition))?.entry
-    return find('type') ?? find('anywhere') ?? whole.get(wanted.name) ?? find('name') ?? null
+    return find('type') ?? find('anywhere') ?? whole.get(wanted.name) ?? whole.get(normalizeText(suggestName(movement.name))) ?? find('name') ?? null
   }
 }
 

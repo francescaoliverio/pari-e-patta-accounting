@@ -4,6 +4,8 @@ import { listRows } from './movement.ts'
 import type { Row } from './row.ts'
 import { listSessionRows } from './session-rows.ts'
 import type { Edit, Session } from './session.ts'
+import { isSameSettings, type Settings } from './settings.ts'
+import { createNameCleaner } from './suggested-name.ts'
 import { isSameText, normalizeText } from './text.ts'
 
 const NO_DEFAULT: Default = { category: null, owner: null, exclude: false }
@@ -37,7 +39,7 @@ export function countTaken(session: Session, text: Recognition): number {
   const recognition = { ...text, text: normalizeText(text.text) }
   if (recognition.text === '') return 0
   const candidate: NameEntry = { name: '', ...NO_DEFAULT, recognizedBy: [recognition], saved: [] }
-  const find = createNameFinder([...session.names.map((entry) => withoutTexts(entry, [recognition])), candidate])
+  const find = createNameFinder([...session.names.map((entry) => withoutTexts(entry, [recognition])), candidate], createNameCleaner(session.settings.nameCleaning))
   return listRows(session.files).filter(({ id, movement }) => !session.edits[id]?.name && find(movement) === candidate).length
 }
 
@@ -78,14 +80,16 @@ function joinEntries(target: NameEntry, old: NameEntry): NameEntry {
  * @param name - New name.
  */
 function renameRows(session: Session, group: readonly Row[], name: string): { edits: Session['edits']; learned: Recognition[] } {
-  const find = createNameFinder(session.names)
+  const suggestName = createNameCleaner(session.settings.nameCleaning)
+  const find = createNameFinder(session.names, suggestName)
   const edits = { ...session.edits }
   const learned: Recognition[] = []
   for (const { id, movement } of group) {
     const edit = edits[id] ?? EMPTY_EDIT
+    const suggested = suggestName(movement.name)
     // Without a text in the file there is nothing to recognize next time
     if (edit.name || normalizeText(movement.name) === '') edits[id] = { ...edit, name }
-    else if (!find(movement) && !isSameText(movement.name, name)) learned.push({ match: 'exact', text: normalizeText(movement.name) })
+    else if (!find(movement) && !isSameText(suggested, name)) learned.push({ match: 'exact', text: normalizeText(suggested) })
   }
   return { edits, learned }
 }
@@ -191,6 +195,15 @@ export function loadRules(session: Session, rules: readonly NameRule[]): Session
   }, others)
   const isSame = areSameRules(session.names, names) && session.names.every(({ saved }, index) => areSameRules(saved, names[index]?.saved ?? []))
   return isSame ? session : keepAnswers(session, { ...session, names })
+}
+
+/**
+ * Uses other settings. The names proposed from the files can change, and the movements keep their answers.
+ * @param session - Current session.
+ * @param settings - New settings.
+ */
+export function changeSettings(session: Session, settings: Settings): Session {
+  return isSameSettings(settings, session.settings) ? session : keepAnswers(session, { ...session, settings })
 }
 
 /**

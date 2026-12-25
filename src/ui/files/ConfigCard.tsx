@@ -40,7 +40,7 @@ export function ConfigCard({ history, dispatch, notes, announce, onChoose }: Pro
   /** Adds the recommended rules, and says it. */
   const addAll = () => {
     dispatch({ type: 'addRecommended' })
-    announce('Recommended rules added: top-ups, savings and cashback of Satispay are excluded. You can change them like the others.')
+    announce('Recommended rules added: top-ups, savings and cashback of Satispay are excluded, and the names are shorter. You can change them like the others.')
   }
 
   return (
@@ -64,7 +64,7 @@ export function ConfigCard({ history, dispatch, notes, announce, onChoose }: Pro
     >
       {addRecommended(session) !== session && (
         <Choices>
-          <MainButton isQuiet icon="plus" onClick={addAll} title="Top-ups, savings and cashback of Satispay, always excluded">
+          <MainButton isQuiet icon="plus" onClick={addAll} title="Top-ups, savings and cashback of Satispay always excluded, and names without SumUp or the kind of company">
             Add the recommended rules
           </MainButton>
         </Choices>

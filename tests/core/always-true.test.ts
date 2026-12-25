@@ -22,6 +22,7 @@ const SETTINGS: Settings = {
   both: '2',
   incomeCategories: { always: ['Extra'], onlyPositive: ['Gifts'] },
   categories: ['Bar', 'Extra'],
+  nameCleaning: { keepAfter: ['SumUp *'], remove: ['Srl'] },
 }
 const RULES: NameRule[] = [
   { name: 'Bar Turin', category: 'Bar', owner: 'both', exclude: false, recognizedBy: [{ match: 'exact', text: 'bar turin' }] },

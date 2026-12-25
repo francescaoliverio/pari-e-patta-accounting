@@ -8,7 +8,7 @@ import { listChangedNames } from '../../src/core/session.ts'
 import { countTaken, resolveName } from '../../src/core/session-names.ts'
 import { listSessionRows } from '../../src/core/session-rows.ts'
 import { ingFile } from '../support/files.ts'
-import { load, nameRule, rowOf, run, shops, showAnswers, startWith } from '../support/session.ts'
+import { load, nameRule, rowOf, run, SETTINGS, shops, showAnswers, startWith } from '../support/session.ts'
 
 const BAR = nameRule('Bar Sunny', 'bar sunny', { category: 'Bar', owner: 'both' })
 const MARKET = nameRule('Market', 'market', { category: 'Groceries', owner: 'A' })
@@ -24,9 +24,32 @@ describe('renameGroup', () => {
 
   it('learns the whole text of the movements that had no name yet', () => {
     const history = run(startWith([ingFile(shops('EMP*1', 'EMP*1', 'EMP*2'))]), { type: 'renameGroup', from: 'EMP*1', to: 'Digital' })
-    expect(showAnswers(history)).toEqual(['Digital, -, -', 'Digital, -, -', 'EMP*2, -, -'])
+    expect(showAnswers(history)).toEqual(['Digital, -, -', 'Digital, -, -', 'Emp*2, -, -'])
     const later = run(history, { type: 'import', file: ingFile([{ name: 'emp*1', description: 'another day' }]) })
     expect(showAnswers(later).at(-1)).toBe('Digital, -, -')
+  })
+
+  it('does not touch the capitals of a name that is known, given by the user or in the rules', () => {
+    const history = run(
+      startWith([ingFile(shops('EMP', 'OTHER', 'SumUp  *OTHER SHOP'))], [nameRule('EMP', 'emp')]),
+      { type: 'edit', ids: ['1:3'], changes: { name: 'MINE' } },
+      load({ settings: SETTINGS }),
+    )
+    expect(showAnswers(history)).toEqual(['EMP, -, -', 'MINE, -, -', 'Other Shop, -, -'])
+  })
+
+  it('learns the text without the card reader, so that the same shop is recognized with another one', () => {
+    const history = run(startWith([ingFile(shops('SumUp  *Bar Sunny'))]), load({ settings: SETTINGS }), { type: 'renameGroup', from: 'Bar Sunny', to: 'Kiosk' })
+    expect(history.session.names[0]?.recognizedBy).toEqual([{ match: 'exact', text: 'bar sunny' }])
+    const later = run(history, { type: 'import', file: ingFile([{ name: 'Bar Sunny', description: 'another day' }]) })
+    expect(showAnswers(later)).toEqual(['Kiosk, -, -', 'Kiosk, -, -'])
+  })
+
+  it('keeps the answers of the movements when what to take off the names changes', () => {
+    const start = run(startWith([ingFile(shops('Bar Sunny Srl', 'Bar Luna'))]), { type: 'setDefault', name: 'Bar Sunny Srl', changes: { category: 'Bar', owner: 'both' } })
+    const history = run(start, load({ settings: SETTINGS }))
+    expect(showAnswers(history)).toEqual(['Bar Sunny, Bar, both', 'Bar Luna, -, -'])
+    expect(showAnswers(run(history, { type: 'undo' }))).toEqual(['Bar Sunny Srl, Bar, both', 'Bar Luna, -, -'])
   })
 
   it('joins two groups when the name is in use, also with other capitals: the default of the existing one wins, and the rows keep what they had', () => {
@@ -90,7 +113,7 @@ describe('nameRows', () => {
   it('names the chosen rows only', () => {
     const history = run(startWith(files, [BAR]), { type: 'nameRows', ids: ['1:2', '1:5'], name: ' emp ', text: null })
     // A row that changes name keeps the answers it had
-    expect(showAnswers(history)).toEqual(['emp, -, -', 'EMPORIUM, -, -', 'TEMPO STUDIO, -, -', 'emp, Bar, both'])
+    expect(showAnswers(history)).toEqual(['emp, -, -', 'Emporium, -, -', 'Tempo Studio, -, -', 'emp, Bar, both'])
     expect(history.session.names).toHaveLength(1)
   })
 
@@ -118,9 +141,9 @@ describe('texts', () => {
     ])
   })
 
-  it('give back the text of the file when they are removed, with the answers the row had', () => {
+  it('give back the name proposed from the file when they are removed, with the answers the row had', () => {
     const history = run(startWith([ingFile(shops('SUMUP BAR SUNNY'))], [BAR]), { type: 'removeText', name: 'Bar Sunny', text: { match: 'contains', text: 'bar sunny' } })
-    expect(showAnswers(history)).toEqual(['SUMUP BAR SUNNY, Bar, both'])
+    expect(showAnswers(history)).toEqual(['Sumup Bar Sunny, Bar, both'])
   })
 
   it('do nothing when they are empty, repeated or missing', () => {
