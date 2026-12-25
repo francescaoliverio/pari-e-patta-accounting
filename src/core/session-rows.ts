@@ -1,9 +1,9 @@
 import { findDuplicates } from './duplicates.ts'
 import { EMPTY_EDIT } from './edits.ts'
 import { findExclusion, type ExclusionOptions, type ExclusionReason } from './exclusions.ts'
-import { isKnownKind } from './kinds.ts'
+import { isKnownKind, isKnownStatus } from './kinds.ts'
 import { listRows, type FileRow } from './movement.ts'
-import { createNameFinder, type NameEntry } from './names.ts'
+import { createNameFinder, isRecognized, normalizeTexts, type NameEntry } from './names.ts'
 import type { Answers, Row, RowState } from './row.ts'
 import type { Edit, Session } from './session.ts'
 import { listParts, partId } from './splits.ts'
@@ -67,7 +67,7 @@ function createNaming(names: readonly NameEntry[]): (row: FileRow, edit: Edit) =
   const find = createNameFinder(names)
   const spellings = new Map(names.map(({ name }) => [normalizeText(name), name]))
   return ({ movement }, edit) => {
-    const name = edit.name ?? find(movement.name)?.name ?? movement.name
+    const name = edit.name ?? find(movement)?.name ?? movement.name
     const key = normalizeText(name)
     const spelling = spellings.get(key)
     if (spelling === undefined) spellings.set(key, name)
@@ -99,8 +99,19 @@ function decideExclusion(row: FileRow, edit: Edit, automatic: ExclusionReason | 
  */
 function answerRow(row: FileRow, edit: Edit, name: string, entry: NameEntry | null): Answers {
   // A locked movement has its own answers. Something never seen before cannot become ready by itself
-  const base = edit.lock || !isKnownKind(row) ? null : entry
+  const base = edit.lock || !(isKnownKind(row) || hasRuleForType(row, entry)) ? null : entry
   return { name, category: edit.category ?? base?.category ?? '', owner: edit.owner ?? base?.owner ?? null, note: edit.note }
+}
+
+/**
+ * Tells whether the user wrote a rule for the type of a movement, so it does not matter if the app does not know it.
+ * @param row - Movement to answer.
+ * @param entry - What is known about its name.
+ */
+function hasRuleForType(row: FileRow, entry: NameEntry | null): boolean {
+  if (!entry || !isKnownStatus(row)) return false
+  const texts = normalizeTexts(row.movement)
+  return entry.recognizedBy.some((recognition) => recognition.in === 'type' && isRecognized(texts, recognition))
 }
 
 /**

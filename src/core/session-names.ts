@@ -38,7 +38,7 @@ export function countTaken(session: Session, text: Recognition): number {
   if (recognition.text === '') return 0
   const candidate: NameEntry = { name: '', ...NO_DEFAULT, recognizedBy: [recognition], saved: [] }
   const find = createNameFinder([...session.names.map((entry) => withoutTexts(entry, [recognition])), candidate])
-  return listRows(session.files).filter(({ id, movement }) => !session.edits[id]?.name && find(movement.name) === candidate).length
+  return listRows(session.files).filter(({ id, movement }) => !session.edits[id]?.name && find(movement) === candidate).length
 }
 
 /**
@@ -85,7 +85,7 @@ function renameRows(session: Session, group: readonly Row[], name: string): { ed
     const edit = edits[id] ?? EMPTY_EDIT
     // Without a text in the file there is nothing to recognize next time
     if (edit.name || normalizeText(movement.name) === '') edits[id] = { ...edit, name }
-    else if (!find(movement.name) && !isSameText(movement.name, name)) learned.push({ match: 'exact', text: normalizeText(movement.name) })
+    else if (!find(movement) && !isSameText(movement.name, name)) learned.push({ match: 'exact', text: normalizeText(movement.name) })
   }
   return { edits, learned }
 }

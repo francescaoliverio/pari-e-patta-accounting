@@ -94,18 +94,32 @@ const KINDS = [
   { match: 'exact', icon: 'is', label: 'Is', field: 'Text that is', hint: 'The whole text' },
 ] as const
 
+const PLACES = [
+  { value: 'name', label: 'in the name', shown: '' },
+  { value: 'type', label: 'in the type', shown: ' in the type' },
+  { value: 'anywhere', label: 'anywhere', shown: ' anywhere' },
+] as const
+
+/** Says what a text looks for, such as `contains “rent” anywhere`. */
+function describeRecognition(recognition: Recognition): string {
+  const { match, text } = recognition
+  const place = PLACES.find(({ value }) => value === recognition.in)
+  return `${match === 'exact' ? 'is' : 'contains'} “${text}”${place?.shown ?? ''}`
+}
+
 /** Texts of the bank files a name is recognized by, with a field to add another. */
 function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session' | 'actions'> & { texts: readonly Recognition[] }) {
   const [kind, setKind] = useState<(typeof KINDS)[number]>(KINDS[0])
+  const [place, setPlace] = useState<(typeof PLACES)[number]['value']>('name')
   const [text, setText] = useState('')
   const field = useRef<HTMLInputElement>(null)
-  const recognition: Recognition = { match: kind.match, text: normalizeText(text) }
+  const recognition: Recognition = { match: kind.match, ...(place !== 'name' && { in: place }), text: normalizeText(text) }
   const isEmpty = recognition.text === ''
 
   /** Adds the text that is in the field. */
   const add = () => {
     if (isEmpty) return
-    actions.change({ type: 'addText', name, text: recognition }, `${name} is recognized by “${recognition.text}”.`)
+    actions.change({ type: 'addText', name, text: recognition }, `${name} is recognized when a movement ${describeRecognition(recognition)}.`)
     setText('')
     field.current?.focus()
   }
@@ -116,8 +130,8 @@ function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session'
       {texts.length > 0 && (
         <ul className={styles.texts}>
           {texts.map((known) => (
-            <li key={`${known.match} ${known.text}`} className={styles.text}>
-              {known.match === 'exact' ? 'is' : 'contains'} “{known.text}”
+            <li key={describeRecognition(known)} className={styles.text}>
+              {describeRecognition(known)}
               <IconButton
                 icon="close"
                 iconSize={14}
@@ -136,6 +150,13 @@ function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session'
         {KINDS.map((option) => (
           <IconButton key={option.match} icon={option.icon} iconSize={18} label={option.label} aria-pressed={kind === option} onClick={() => setKind(option)} />
         ))}
+        <select aria-label="Where to look" value={place} onChange={({ currentTarget }) => setPlace(PLACES.find(({ value }) => value === currentTarget.value)?.value ?? 'name')}>
+          {PLACES.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
         <input
           ref={field}
           type="text"
@@ -150,10 +171,16 @@ function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session'
         <IconButton icon="plus" iconSize={18} label="Add" isDisabled={isEmpty} onClick={add} />
       </fieldset>
       <p aria-live="polite" className={styles.hint}>
-        {!isEmpty && describeText(session, name, recognition)}
+        {isEmpty ? place === 'type' && describeTypes(session) : describeText(session, name, recognition)}
       </p>
     </div>
   )
+}
+
+/** Lists the types that are in the files, because a movement does not show its own when it has a name. */
+function describeTypes({ files }: Session): string {
+  const types = new Set(files.flatMap(({ movements }) => movements.map(({ type }) => type)))
+  return types.size > 0 ? `Types in these files: ${[...types].toSorted().join(', ')}.` : ''
 }
 
 /** Says what a text would do, before it is added. */

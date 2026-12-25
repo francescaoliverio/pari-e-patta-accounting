@@ -47,6 +47,15 @@ describe('listSessionRows', () => {
     expect(show(start([satispayFile([{ status: 'New Status' }])]))[0]?.[0]).toBe('review')
   })
 
+  it('fills something unknown when a rule is about its type, but never an unknown status', () => {
+    const rules = [{ ...RULE, recognizedBy: [{ match: 'exact' as const, in: 'type' as const, text: 'never seen type' }] }]
+    const file = satispayFile([{ type: 'Never Seen Type' }, { type: 'Never Seen Type', status: 'New Status' }])
+    expect(listSessionRows(start([file], rules).session).map(({ state, answers }) => [state, answers.name])).toEqual([
+      ['ready', 'Bar'],
+      ['review', 'Bar'],
+    ])
+  })
+
   it('excludes for a reason, by hand, and recovers', () => {
     const rent = { description: 'rent', name: 'Bar Turin' }
     expect(showEdited(rent, {})?.slice(0, 2)).toEqual(['excluded', 'excluded-text'])

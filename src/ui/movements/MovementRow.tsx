@@ -72,7 +72,7 @@ function FileCells({ row }: { row: Row }) {
   return (
     <>
       <th scope="row">
-        {movement.name || movement.description || 'Without a name'}
+        {movement.name || movement.description || movement.type}
         {movement.note !== '' && <span className={styles.more}>{movement.note}</span>}
         {isDisputed && (
           <span className={styles.disputed}>

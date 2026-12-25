@@ -34,7 +34,7 @@ export function readNames(value: unknown): NamesFile {
   if (!('version' in content) && !('names' in content)) return readOldRules(content)
   if (content['version'] !== VERSION) throw new FileError(`version should be ${VERSION}: this file was made by another version of the app`)
   const file = joinSameNames(readList(content['names'], 'names', readRule))
-  const texts = file.rules.flatMap(({ recognizedBy }) => recognizedBy.map(({ match, text }) => `${match} “${text}”`))
+  const texts = file.rules.flatMap(({ recognizedBy }) => recognizedBy.map(({ match, in: place = 'name', text }) => `${match} “${text}” in ${place}`))
   const repeated = new Set(texts.filter((text, index) => texts.indexOf(text) !== index))
   if (repeated.size > 0) throw new FileError(`The same text cannot be of two names: ${[...repeated].join(', ')}`)
   return file
@@ -63,7 +63,12 @@ export function readRule(value: unknown, path: string): NameRule {
  */
 function readRecognition(value: unknown, path: string): Recognition {
   const recognition = readObject(value, path)
-  return { match: readChoice(recognition['match'], `${path}.match`, ['exact', 'contains']), text: normalizeText(readText(recognition['text'], `${path}.text`)) }
+  const place = readChoice(recognition['in'] ?? 'name', `${path}.in`, ['name', 'type', 'anywhere'])
+  return {
+    match: readChoice(recognition['match'], `${path}.match`, ['exact', 'contains']),
+    ...(place !== 'name' && { in: place }),
+    text: normalizeText(readText(recognition['text'], `${path}.text`)),
+  }
 }
 
 /**

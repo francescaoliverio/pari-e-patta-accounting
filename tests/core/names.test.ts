@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areSameRules, findDifferences, createNameFinder, findSavedState, isRecognized, type NameEntry, type NameRule, type Recognition } from '../../src/core/names.ts'
+import { areSameRules, findDifferences, createNameFinder, findSavedState, isRecognized, type FileTexts, type NameEntry, type NameRule, type Recognition } from '../../src/core/names.ts'
 
 const RULE: NameRule = {
   name: 'Bar Turin',
@@ -15,6 +15,9 @@ const RULE: NameRule = {
 /** Makes a name with only its texts. */
 const entry = (name: string, ...recognizedBy: Recognition[]): NameEntry => ({ name, category: null, owner: null, exclude: false, recognizedBy, saved: [] })
 
+/** Makes the texts of an ordinary payment. */
+const named = (name: string, texts: Partial<FileTexts> = {}): FileTexts => ({ name, type: 'a un negozio', note: '', description: '', ...texts })
+
 describe('isRecognized', () => {
   it.each([
     ['emp digital*77', 'emp', true],
@@ -29,12 +32,29 @@ describe('isRecognized', () => {
     ['market24', '24', false],
     ['anything', '', false],
   ])('looks for the start of a word: in "%s", "%s" is %s', (content, text, expected) => {
-    expect(isRecognized(content, { match: 'contains', text })).toBe(expected)
+    expect(isRecognized(named(content), { match: 'contains', text })).toBe(expected)
   })
 
   it('compares the whole text when it is exact', () => {
-    expect(isRecognized('bar turin', { match: 'exact', text: 'bar turin' })).toBe(true)
-    expect(isRecognized('bar turin 2', { match: 'exact', text: 'bar turin' })).toBe(false)
+    expect(isRecognized(named('bar turin'), { match: 'exact', text: 'bar turin' })).toBe(true)
+    expect(isRecognized(named('bar turin 2'), { match: 'exact', text: 'bar turin' })).toBe(false)
+  })
+
+  it('looks only in the name, unless the text says another place', () => {
+    const movement = named('claude smith', { type: 'dalla banca', note: 'house rent', description: 'bonifico a iban x0001234' })
+    for (const text of ['dalla banca', 'rent', 'bonifico']) expect(isRecognized(movement, { match: 'contains', text })).toBe(false)
+    expect(isRecognized(movement, { match: 'exact', in: 'type', text: 'dalla banca' })).toBe(true)
+    expect(isRecognized(movement, { match: 'contains', in: 'type', text: 'banca' })).toBe(true)
+    expect(isRecognized(movement, { match: 'exact', in: 'type', text: 'banca' })).toBe(false)
+    for (const text of ['claude', 'dalla banca', 'rent', 'bonifico']) expect(isRecognized(movement, { match: 'contains', in: 'anywhere', text })).toBe(true)
+    expect(isRecognized(movement, { match: 'exact', in: 'anywhere', text: 'house rent' })).toBe(true)
+  })
+
+  it('finds a piece of a code in all the texts, but nothing for an empty text', () => {
+    const movement = named('claude smith', { description: 'bonifico a iban x0001234' })
+    expect(isRecognized(movement, { match: 'contains', in: 'anywhere', text: '1234' })).toBe(true)
+    expect(isRecognized(movement, { match: 'contains', in: 'anywhere', text: '' })).toBe(false)
+    expect(isRecognized(movement, { match: 'exact', in: 'anywhere', text: '' })).toBe(false)
   })
 })
 
@@ -53,13 +73,27 @@ describe('createNameFinder', () => {
     ['Market', undefined],
     ['', undefined],
   ])('finds for "%s" the name %s: whole text first, then the longest part', (content, expected) => {
-    expect(createNameFinder(names)(content)?.name).toBe(expected)
+    expect(createNameFinder(names)(named(content))?.name).toBe(expected)
+  })
+
+  it('looks first in the type, then in all the texts, then in the name', () => {
+    const [savings, shop, rent] = [
+      entry('Savings', { match: 'contains', in: 'type', text: 'risparmi' }),
+      entry('Shop', { match: 'exact', text: 'bar turin' }),
+      entry('Rent', { match: 'contains', in: 'anywhere', text: 'house rent' }),
+    ]
+    const find = createNameFinder([...names, rent, shop, savings])
+    expect(find(named('Bar Turin', { type: 'Deposito Risparmi' }))?.name).toBe('Savings')
+    expect(find(named('Bar Turin', { type: 'Deposito Risparmi', note: 'house rent' }))?.name).toBe('Savings')
+    expect(find(named('Bar Turin', { note: 'HOUSE  rent' }))?.name).toBe('Rent')
+    expect(createNameFinder([rent, shop])(named('Bar Turin'))?.name).toBe('Shop')
+    expect(createNameFinder([savings, entry('Deposits', { match: 'exact', in: 'type', text: 'deposito risparmi' })])(named('', { type: 'Deposito Risparmi' }))?.name).toBe('Deposits')
   })
 
   it('does not depend on the order of the names, also with texts of the same length', () => {
-    expect(createNameFinder(names)('sun bar')?.name).toBe('Short')
-    expect(createNameFinder(names.toReversed())('sun bar')?.name).toBe('Short')
-    expect(createNameFinder(names.toReversed())('Bar Turin 2')?.name).toBe('Long')
+    expect(createNameFinder(names)(named('sun bar'))?.name).toBe('Short')
+    expect(createNameFinder(names.toReversed())(named('sun bar'))?.name).toBe('Short')
+    expect(createNameFinder(names.toReversed())(named('Bar Turin 2'))?.name).toBe('Long')
   })
 })
 
@@ -77,6 +111,12 @@ describe('findSavedState', () => {
     { owner: 'F' as const },
     { exclude: true },
     { recognizedBy: [] },
+    {
+      recognizedBy: [
+        { match: 'exact' as const, in: 'type' as const, text: 'bar turin' },
+        { match: 'contains' as const, text: 'turin' },
+      ],
+    },
     { recognizedBy: [RULE.recognizedBy[0] ?? { match: 'exact' as const, text: '' }] },
   ])('sees a change of %o', (change) => {
     expect(findSavedState({ ...RULE, saved: [{ ...RULE, ...change }] })).toBe('changed')

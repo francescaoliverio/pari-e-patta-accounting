@@ -39,7 +39,15 @@ export function isWaitingOrCancelled(row: FileRow): boolean {
  */
 export function isKnownKind(row: FileRow): boolean {
   const types = row.file.source === 'ing' ? ING_TYPES : SATISPAY_TYPES
-  return types.has(row.movement.type) && (isApproved(row) || isWaitingOrCancelled(row))
+  return types.has(row.movement.type) && isKnownStatus(row)
+}
+
+/**
+ * Tells whether the app knows what the status means.
+ * @param row - Movement of any source.
+ */
+export function isKnownStatus(row: FileRow): boolean {
+  return isApproved(row) || isWaitingOrCancelled(row)
 }
 
 /**

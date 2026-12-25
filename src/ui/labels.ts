@@ -64,7 +64,7 @@ export type Message = { number: number; text: string }
  */
 export function describeRow(row: Row): string {
   const { movement, part, parts } = row
-  const text = `${movement.name || movement.description || 'movement without a name'}, ${showDay(movement.date)}`
+  const text = `${movement.name || movement.description || movement.type}, ${showDay(movement.date)}`
   return parts > 1 ? `${text}, part ${part}` : text
 }
 

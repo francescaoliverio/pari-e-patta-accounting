@@ -41,6 +41,24 @@ describe('readNames, current format', () => {
       expect(readNames({ version: 2, names })).toEqual({ rules: [BAR], conflicts: ['Bar Turin'] })
   })
 
+  it('reads where to look for a text, and does not write what is already meant', () => {
+    const texts = [
+      { match: 'exact', in: 'name', text: 'Bar Turin' },
+      { match: 'exact', in: 'type', text: 'Dalla  Banca' },
+      { match: 'contains', in: 'anywhere', text: 'rent' },
+    ]
+    const { rules } = readNames({ version: 2, names: [{ ...BAR, recognizedBy: texts }] })
+    expect(rules[0]?.recognizedBy).toStrictEqual([
+      { match: 'exact', text: 'bar turin' },
+      { match: 'exact', in: 'type', text: 'dalla banca' },
+      { match: 'contains', in: 'anywhere', text: 'rent' },
+    ])
+    expect(readNames(JSON.parse(writeNames(rules))).rules).toStrictEqual(rules)
+    expect(() => readNames({ version: 2, names: [{ ...BAR, recognizedBy: [{ match: 'exact', in: 'note', text: 'a' }] }] })).toThrow(
+      'names[0].recognizedBy[0].in should be one of "name", "type", "anywhere"',
+    )
+  })
+
   it('refuses the same text for two names, because it could not choose', () => {
     expect(() => readNames({ version: 2, names: [BAR, { ...RENT, recognizedBy: BAR.recognizedBy }] })).toThrow('two names: exact “bar turin”')
   })
