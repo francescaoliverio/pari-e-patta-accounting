@@ -1,14 +1,13 @@
 import { FileError } from './file-error.ts'
 import { readList, readObject, readText } from './json.ts'
 import type { Person } from './movement.ts'
+import type { NameRule } from './names.ts'
 import { normalizeText } from './text.ts'
 
 /** What depends on the two people, and so cannot be in the code. */
 export type Settings = {
   /** Names of each person as the banks write them, to recognize the transfers between their accounts. */
   people: Record<Person, string[]>
-  /** Movements with one of these texts are excluded. */
-  excludedTexts: string[]
   /** Categories that go in the income tab: always, or only when money comes in. */
   incomeCategories: { always: string[]; onlyPositive: string[] }
   /** Categories of the menus, in the order the user wants. */
@@ -29,11 +28,25 @@ export function readSettings(value: unknown): Settings {
   if (repeated.size > 0) throw new FileError(`incomeCategories has the same category in both lists: ${[...repeated].join(', ')}`)
   return {
     people: { F: readNames(people['F'], 'people.F'), M: readNames(people['M'], 'people.M') },
-    excludedTexts: readList(settings['excludedTexts'], 'excludedTexts', readText),
     incomeCategories: { always, onlyPositive },
     // The files made before the menus do not have it
     categories: readCategories(settings['categories'] ?? []),
   }
+}
+
+/**
+ * Makes rules of the texts to exclude, that before were in the settings. Their names are unlike any other, so a rule of the user with the same name cannot take their place.
+ * @param value - Content of the JSON file.
+ */
+export function readOldExclusions(value: unknown): NameRule[] {
+  const texts = readList(readObject(value, 'The settings file')['excludedTexts'] ?? [], 'excludedTexts', readText)
+  return [...new Set(texts.map(normalizeText))].map((text) => ({
+    name: `Excluded, ${text}`,
+    category: null,
+    owner: null,
+    exclude: true,
+    recognizedBy: [{ match: 'contains', in: 'anywhere', text }],
+  }))
 }
 
 /**

@@ -1,17 +1,21 @@
-import { EXCLUSION_REASONS } from './exclusions.ts'
+import { EXCLUSION_REASONS, type ExclusionReason } from './exclusions.ts'
 import { FileError } from './file-error.ts'
 import { readAll, readChoice, readList, readObject, readOptional, readText } from './json.ts'
 import { listRows, type BalanceRow, type Movement, type SourceFile, type UnreadableRow } from './movement.ts'
 import { readRule } from './names-file.ts'
 import type { NameEntry } from './names.ts'
 import { readOwner } from './owner.ts'
-import type { Edit, SessionHistory } from './session.ts'
-import { readSettings } from './settings.ts'
+import { addExclusions } from './session-names.ts'
+import type { Edit, Session, SessionHistory } from './session.ts'
+import { readOldExclusions, readSettings } from './settings.ts'
 import { canSplit, partId, type Splits } from './splits.ts'
 import { normalizeText } from './text.ts'
 
 /** Goes up when the format changes in a way that the previous code cannot read. */
-const VERSION = 2
+const VERSION = 3
+
+/** Before, some exclusions were in the code or in the settings. Now they come from rules. */
+const OLD_VERSION = 2
 
 /** What is saved: everything except the steps to undo. */
 export type SavedSession = Omit<SessionHistory, 'past'>
@@ -31,19 +35,21 @@ export function writeSession(history: SavedSession): string {
  */
 export function readSession(value: unknown): SavedSession {
   const content = readObject(value, 'The session file')
-  if (content['version'] !== VERSION) throw new FileError('This is not a session saved by this version of the app')
+  const isOld = content['version'] === OLD_VERSION
+  if (content['version'] !== VERSION && !isOld) throw new FileError('This is not a session saved by this version of the app')
   const files = readList(content['files'], 'files', readFile)
   if (files.some(({ id }, index) => id !== String(index + 1))) throw new FileError('files should have the ids 1, 2, 3 and so on')
   const splits = readSplits(content['splits'], files)
   const period = readObject(content['period'], 'period')
+  const session: Session = {
+    files,
+    settings: content['settings'] === null ? null : readSettings(content['settings']),
+    names: readNamesInUse(content['names']),
+    edits: readEdits(content['edits'], files, splits),
+    splits,
+  }
   return {
-    session: {
-      files,
-      settings: content['settings'] === null ? null : readSettings(content['settings']),
-      names: readNamesInUse(content['names']),
-      edits: readEdits(content['edits'], files, splits),
-      splits,
-    },
+    session: isOld && content['settings'] !== null ? addExclusions(session, readOldExclusions(content['settings'])) : session,
     downloaded: readList(content['downloaded'], 'downloaded', readRule),
     period: { from: readOptional(period['from'], 'period.from', readDay), to: readOptional(period['to'], 'period.to', readDay) },
   }
@@ -193,7 +199,16 @@ function readExclusion(value: unknown, path: string): 'exclude' | 'recover' | 'a
  * @param path - Where it is in the session, for the error.
  */
 function readLock(value: unknown, path: string): NonNullable<Edit['lock']> {
-  return { reason: readOptional(readObject(value, path)['reason'], `${path}.reason`, (reason, reasonPath) => readChoice(reason, reasonPath, EXCLUSION_REASONS)) }
+  return { reason: readOptional(readObject(value, path)['reason'], `${path}.reason`, readReason) }
+}
+
+/**
+ * Checks the reason of an exclusion. The ones that now are a rule have the reason of the rules.
+ * @param value - Value to check.
+ * @param path - Where it is in the session, for the error.
+ */
+function readReason(value: unknown, path: string): ExclusionReason {
+  return value === 'internal' || value === 'excluded-text' ? 'by-default' : readChoice(value, path, EXCLUSION_REASONS)
 }
 
 /**

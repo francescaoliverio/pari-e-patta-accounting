@@ -2,6 +2,7 @@ import { useState, type Dispatch } from 'react'
 import { findUnlistedCategories } from '../../core/categories.ts'
 import { writeNames } from '../../core/names-file.ts'
 import { findDifferences, listSavedRules } from '../../core/names.ts'
+import { addRecommended } from '../../core/recommended.ts'
 import { listChangedNames, sessionReducer, type SessionAction, type SessionHistory } from '../../core/session.ts'
 import { Dialog } from '../controls/Dialog.tsx'
 import { IconButton, IconFileField } from '../controls/IconButton.tsx'
@@ -30,6 +31,12 @@ export function RulesCard({ history, dispatch, notes, announce, onChoose }: Prop
     announce('Rules downloaded.')
   }
 
+  /** Adds the recommended rules, and says it. */
+  const addAll = () => {
+    dispatch({ type: 'addRecommended' })
+    announce('Recommended rules added: top-ups, savings and cashback of Satispay are excluded. You can change them like the others.')
+  }
+
   return (
     <DataCard
       title="Rules"
@@ -50,6 +57,13 @@ export function RulesCard({ history, dispatch, notes, announce, onChoose }: Prop
         </>
       }
     >
+      {addRecommended(session) !== session && (
+        <Choices>
+          <MainButton isQuiet icon="plus" onClick={addAll} title="Top-ups, savings and cashback of Satispay, always excluded">
+            Add the recommended rules
+          </MainButton>
+        </Choices>
+      )}
       {isAsking && (
         <Dialog title="Download the rules" onClose={() => setIsAsking(false)}>
           <p>

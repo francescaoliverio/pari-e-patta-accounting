@@ -3,10 +3,11 @@ import type { Movement, SourceFile } from '../../src/core/movement.ts'
 import { listSavedRules, type NameRule } from '../../src/core/names.ts'
 import { canRecover, listSessionRows } from '../../src/core/session-rows.ts'
 import { EMPTY_HISTORY, sessionReducer, type Edit, type SessionAction, type SessionHistory } from '../../src/core/session.ts'
-import type { Settings } from '../../src/core/settings.ts'
+import { readOldExclusions, type Settings } from '../../src/core/settings.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
 
-const SETTINGS: Settings = { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: ['rent'], incomeCategories: { always: ['Salary'], onlyPositive: ['Gifts'] }, categories: [] }
+const SETTINGS: Settings = { people: { F: ['Alice Black'], M: ['Billie White'] }, incomeCategories: { always: ['Salary'], onlyPositive: ['Gifts'] }, categories: [] }
+const EXCLUSIONS = readOldExclusions({ excludedTexts: ['rent'] })
 const RULE: NameRule = { name: 'Bar', category: 'Breakfast', owner: '2', exclude: false, recognizedBy: [{ match: 'exact', text: 'bar turin' }] }
 
 /** Applies actions one after the other. */
@@ -14,7 +15,7 @@ const run = (actions: readonly SessionAction[], start: SessionHistory = EMPTY_HI
 
 /** Imports files and loads the rules. */
 const start = (files: SourceFile[], rules: NameRule[] = [RULE]) =>
-  run([...files.map((file) => ({ type: 'import' as const, file })), { type: 'loadSettings', settings: SETTINGS }, { type: 'loadRules', rules }])
+  run([...files.map((file) => ({ type: 'import' as const, file })), { type: 'loadSettings', settings: SETTINGS, exclusions: [] }, { type: 'loadRules', rules }])
 
 /** Shows state, reason and answers of each movement. */
 const show = (history: SessionHistory) => listSessionRows(history.session).map(({ state, reason, answers: { name, category, owner, note } }) => [state, reason, name, category, owner, note])
@@ -58,9 +59,11 @@ describe('listSessionRows', () => {
 
   it('excludes for a reason, by hand, and recovers', () => {
     const rent = { description: 'rent', name: 'Bar Turin' }
-    expect(showEdited(rent, {})?.slice(0, 2)).toEqual(['excluded', 'excluded-text'])
-    expect(showEdited(rent, { exclusion: 'recover' })?.slice(0, 2)).toEqual(['ready', null])
-    expect(showEdited(rent, { exclusion: 'exclude' })?.slice(0, 2)).toEqual(['excluded', 'by-hand'])
+    const rules = [RULE, ...EXCLUSIONS]
+    expect(showEdited(rent, {}, rules)?.slice(0, 2)).toEqual(['excluded', 'by-default'])
+    // Its rule has no answers, so the user is asked
+    expect(showEdited(rent, { exclusion: 'recover' }, rules)?.slice(0, 2)).toEqual(['review', null])
+    expect(showEdited(rent, { exclusion: 'exclude' }, rules)?.slice(0, 2)).toEqual(['excluded', 'by-hand'])
     expect(showEdited({}, { exclusion: 'exclude' })?.slice(0, 2)).toEqual(['excluded', 'by-hand'])
   })
 
@@ -179,9 +182,20 @@ describe('sessionReducer', () => {
 
   it('replaces the settings, and keeps the answers', () => {
     const answered = run([{ type: 'edit', ids: ['1:2'], changes: { note: 'mine' } }], start([ingFile([{}])]))
-    const { session } = run([{ type: 'loadSettings', settings: { ...SETTINGS, excludedTexts: [] } }], answered)
-    expect(session.settings?.excludedTexts).toEqual([])
+    const { session } = run([{ type: 'loadSettings', settings: { ...SETTINGS, categories: ['Bar'] }, exclusions: [] }], answered)
+    expect(session.settings?.categories).toEqual(['Bar'])
     expect(listSessionRows(session)[0]?.answers).toMatchObject({ name: 'Bar', note: 'mine' })
+  })
+
+  it('gives to the old texts to exclude a name of their own, but not to the movements that the user recovered', () => {
+    const files = [ingFile([{ note: 'rent' }, { note: 'rent' }, { note: 'other' }])]
+    const recovered = run([...files.map((file) => ({ type: 'import' as const, file })), { type: 'loadRules', rules: [RULE] }, { type: 'edit', ids: ['1:3'], changes: { exclusion: 'recover' } }])
+    const { session } = run([{ type: 'loadSettings', settings: SETTINGS, exclusions: EXCLUSIONS }], recovered)
+    expect(listSessionRows(session).map(({ state, answers }) => [state, answers.name, answers.category])).toEqual([
+      ['excluded', 'Excluded, rent', 'Breakfast'],
+      ['ready', 'Bar', 'Breakfast'],
+      ['ready', 'Bar', 'Breakfast'],
+    ])
   })
 
   it('opens a session without mixing it with the current one', () => {
@@ -201,7 +215,7 @@ describe('sessionReducer', () => {
     const states = [EMPTY_HISTORY]
     const actions: SessionAction[] = [
       { type: 'import', file: ingFile([{}]) },
-      { type: 'loadSettings', settings: SETTINGS },
+      { type: 'loadSettings', settings: SETTINGS, exclusions: EXCLUSIONS },
       { type: 'loadRules', rules: [RULE] },
       { type: 'edit', ids: ['1:2'], changes: { exclusion: 'exclude' } },
       { type: 'open', saved: EMPTY_HISTORY },

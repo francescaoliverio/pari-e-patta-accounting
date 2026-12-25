@@ -91,7 +91,7 @@ describe('exportRows', () => {
     const others = [
       doneRow({}, {}, { state: 'review' }),
       doneRow({}, {}, { state: 'ready' }),
-      doneRow({}, {}, { state: 'excluded', reason: 'internal' }),
+      doneRow({}, {}, { state: 'excluded', reason: 'by-default' }),
       doneRow({}, {}, { state: 'ready', file: ingFile([], { holder: 'M' }) }),
     ]
     const { blocks, unlocked } = exportRows([doneRow({}), ...others], INCOME, WHOLE_PERIOD)

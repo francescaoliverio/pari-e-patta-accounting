@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FileError } from '../../src/core/file-error.ts'
 import { parseJson } from '../../src/core/json.ts'
 import { readSession, writeSession } from '../../src/core/session-file.ts'
+import { listSessionRows } from '../../src/core/session-rows.ts'
 import { EMPTY_HISTORY, sessionReducer } from '../../src/core/session.ts'
 import type { SavedSession } from '../../src/core/session-file.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
@@ -16,7 +17,7 @@ const FILES = [
 const SESSION: SavedSession = {
   session: {
     files: FILES,
-    settings: { people: { F: ['Alice Black'], M: ['Billie White'] }, excludedTexts: [], incomeCategories: { always: [], onlyPositive: [] }, categories: ['Bar'] },
+    settings: { people: { F: ['Alice Black'], M: ['Billie White'] }, incomeCategories: { always: [], onlyPositive: [] }, categories: ['Bar'] },
     names: [{ ...RULE, saved: [{ ...RULE, owner: null }] }],
     edits: {
       '2:2': { name: null, category: 'Dinner', owner: 'F', note: '', exclusion: 'recover', lock: null },
@@ -54,8 +55,24 @@ describe('readSession', () => {
     expect(sessionReducer(opened, { type: 'undo' }).session).toBe(EMPTY_HISTORY.session)
   })
 
+  it('opens a session of the version before, where some exclusions were not rules yet', () => {
+    const old = writeSession(SESSION).replace('"version":3', '"version":2').replace('"settings":{', '"settings":{"excludedTexts":["Turin"],').replace('"reason":"by-hand"', '"reason":"internal"')
+    const { session, downloaded } = readSession(parseJson(old))
+    expect(session.edits['2:2/2']?.lock).toEqual({ reason: 'by-default' })
+    expect(session.names.map(({ name, exclude, saved }) => [name, exclude, saved.length])).toEqual([
+      ['Bar', false, 1],
+      ['Excluded, turin', true, 1],
+    ])
+    expect(listSessionRows(session).map(({ id, state, answers }) => [id, state, answers.name])).toEqual([
+      ['1:2', 'excluded', 'Excluded, turin'],
+      ['2:2', 'ready', 'Bar'],
+      ['2:2/2', 'excluded', 'Other'],
+    ])
+    expect(downloaded).toEqual([RULE])
+  })
+
   it.each([
-    ['"version":2', '"version":1', 'version'],
+    ['"version":3', '"version":1', 'version'],
     ['"2026-02-01"', '"2026-02-31"', 'files[0].movements[0].date'],
     ['"2026-02-01"', '"2026-02-01T10:00"', 'files[0].movements[0].date'],
     ['"amount":-120', '"amount":-1.5', 'files[0].movements[0].amount'],
@@ -80,7 +97,6 @@ describe('readSession', () => {
     ['"2:2":[-20]', '"2:9":[-20]', 'splits.2:9 does not add up'],
     ['"from":"2026-01-31"', '"from":"yesterday"', 'period.from'],
     ['"match":"contains"', '"match":"any"', 'names[0].recognizedBy[0].match'],
-    ['"excludedTexts":[]', '"excludedTexts":[""]', 'excludedTexts[0]'],
   ])('refuses a file where %s became %s', (piece, replacement, message) => {
     expect(readChanged(piece, replacement)).toThrow(FileError)
     expect(readChanged(piece, replacement)).toThrow(message)

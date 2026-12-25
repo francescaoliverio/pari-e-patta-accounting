@@ -25,7 +25,11 @@ describe('lock', () => {
     const attempts: SessionAction[] = [
       { type: 'edit', ids: ['1:2'], changes: { name: 'x', category: 'x', owner: 'F', note: 'x', exclusion: 'exclude' } },
       { type: 'setDefault', name: 'Bar Sunny', changes: { category: 'x', owner: 'M', exclude: true } },
-      { type: 'loadSettings', settings: { people: { F: ['a'], M: ['b'] }, excludedTexts: ['bar'], incomeCategories: { always: [], onlyPositive: [] }, categories: [] } },
+      {
+        type: 'loadSettings',
+        settings: { people: { F: ['a'], M: ['b'] }, incomeCategories: { always: [], onlyPositive: [] }, categories: [] },
+        exclusions: [nameRule('Bar Sunny', 'bar', { exclude: true })],
+      },
       { type: 'split', movementId: '1:2', others: [-20] },
       { type: 'lock', ids: ['1:2'] },
     ]

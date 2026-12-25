@@ -38,11 +38,18 @@ describe('a payment that is approved in one file and cancelled in another', () =
     expect(show(run(history, { type: 'edit', ids: ['1:2'], changes: { exclusion: 'exclude' } }))[0]).toBe('1:2 excluded by-hand')
   })
 
-  it('stays excluded when it was excluded by hand, or when it is a transfer', () => {
+  it('stays excluded when it was excluded by hand, or by a rule', () => {
     const excluded = run(startWith([satispayFile([APPROVED])], RULES), { type: 'edit', ids: ['1:2'], changes: { exclusion: 'exclude' } }, then(CANCELLED))
     expect(show(excluded)[0]).toBe('1:2 excluded by-hand')
     const internal = { type: 'Dalla Banca' }
-    expect(show(run(startWith([satispayFile([internal])]), then({ ...internal, ...CANCELLED })))[0]).toBe('1:2 excluded internal')
+    expect(
+      show(
+        run(
+          startWith([satispayFile([internal])], [nameRule('Top-up', 'x', { exclude: true, recognizedBy: [{ match: 'exact', in: 'type', text: 'dalla banca' }] })]),
+          then({ ...internal, ...CANCELLED }),
+        ),
+      )[0],
+    ).toBe('1:2 excluded by-default')
   })
 })
 

@@ -194,6 +194,22 @@ export function loadRules(session: Session, rules: readonly NameRule[]): Session
 }
 
 /**
+ * Adds rules that exclude, for texts that were already excluded in another way. The movements that count all the same, because the user said so, keep their name.
+ * @param session - Current session.
+ * @param rules - Rules that exclude.
+ */
+export function addExclusions(session: Session, rules: readonly NameRule[]): Session {
+  if (rules.length === 0) return session
+  const next = loadRules(session, rules)
+  const names = new Map(listSessionRows(session).map(({ id, answers }) => [id, answers.name]))
+  const kept = listSessionRows(next).flatMap(({ id, reason, answers }) => {
+    const name = names.get(id)
+    return reason === null && name && name !== answers.name ? [[id, { ...(next.edits[id] ?? EMPTY_EDIT), name }] as const] : []
+  })
+  return { ...next, edits: { ...next.edits, ...Object.fromEntries(kept) } }
+}
+
+/**
  * Makes room for new saved rules. In the file a name is there only once, and a text is of one name only, so the older rules lose what the new ones have.
  * @param saved - Rules already saved about a name. After a renaming they can have another name.
  * @param rules - New rules.

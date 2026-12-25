@@ -2,8 +2,9 @@ import { FileError } from '../core/file-error.ts'
 import { parseJson } from '../core/json.ts'
 import type { ImportedRows, Source } from '../core/movement.ts'
 import { readNames, type NamesFile } from '../core/names-file.ts'
+import type { NameRule } from '../core/names.ts'
 import { readSession, type SavedSession } from '../core/session-file.ts'
-import { readSettings, type Settings } from '../core/settings.ts'
+import { readOldExclusions, readSettings, type Settings } from '../core/settings.ts'
 import { readBankFile } from '../files/bank-file.ts'
 import { decodeText } from '../files/text.ts'
 
@@ -22,8 +23,11 @@ export function loadBankFile(file: File): Promise<Loaded<ImportedRows & { source
  * Reads the settings.
  * @param file - File chosen by the user.
  */
-export function loadSettings(file: File): Promise<Loaded<Settings>> {
-  return load(async () => readSettings(await readJson(file)))
+export function loadSettings(file: File): Promise<Loaded<{ settings: Settings; exclusions: NameRule[] }>> {
+  return load(async () => {
+    const value = await readJson(file)
+    return { settings: readSettings(value), exclusions: readOldExclusions(value) }
+  })
 }
 
 /**

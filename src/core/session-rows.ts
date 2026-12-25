@@ -1,6 +1,6 @@
 import { findDuplicates } from './duplicates.ts'
 import { EMPTY_EDIT } from './edits.ts'
-import { findExclusion, type ExclusionOptions, type ExclusionReason } from './exclusions.ts'
+import { findExclusion, type ExclusionReason } from './exclusions.ts'
 import { isKnownKind, isKnownStatus } from './kinds.ts'
 import { listRows, type FileRow } from './movement.ts'
 import { createNameFinder, isRecognized, normalizeTexts, type NameEntry } from './names.ts'
@@ -20,7 +20,7 @@ export function listSessionRows(session: Session): Row[] {
   const { settings, names } = session
   const fileRows = listRows(session.files)
   const duplicates = findDuplicates(fileRows)
-  const options: ExclusionOptions = { names: settings ? [...settings.people.F, ...settings.people.M] : [], texts: settings?.excludedTexts ?? [] }
+  const people = settings ? [...settings.people.F, ...settings.people.M] : []
   const entries = new Map(names.map((entry) => [normalizeText(entry.name), entry]))
   const nameOf = createNaming(names)
   return fileRows
@@ -28,7 +28,7 @@ export function listSessionRows(session: Session): Row[] {
     .map(({ row, edit, ...part }) => {
       const name = nameOf(row, edit)
       const entry = entries.get(normalizeText(name)) ?? null
-      const automatic = duplicates.has(row.id) ? 'duplicate' : findExclusion(row, options)
+      const automatic = duplicates.has(row.id) ? 'duplicate' : findExclusion(row, people)
       const reason = decideExclusion(row, edit, automatic ?? (entry?.exclude ? 'by-default' : null))
       const answers = answerRow(row, edit, name, entry)
       const isDisputed = edit.exclusion === 'ask' && reason === null

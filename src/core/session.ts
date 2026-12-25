@@ -3,9 +3,10 @@ import type { SourceFile } from './movement.ts'
 import { findSavedState, listSavedRules, type Default, type NameEntry, type NameRule, type Recognition } from './names.ts'
 import type { Owner } from './owner.ts'
 import { WHOLE_PERIOD, type Period } from './period.ts'
+import { addRecommended } from './recommended.ts'
 import type { Row } from './row.ts'
 import { editRows, lockRows, splitMovement, unlockRows } from './session-edits.ts'
-import { addText, loadRules, nameRows, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
+import { addExclusions, addText, loadRules, nameRows, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
 import type { Settings } from './settings.ts'
 import type { Splits } from './splits.ts'
 
@@ -46,7 +47,8 @@ export type SessionHistory = {
 /** Changes that undo can take back. Each one is a single step, whatever the number of movements. */
 type SessionChange =
   | { type: 'import'; file: Omit<SourceFile, 'id'> }
-  | { type: 'loadSettings'; settings: Settings }
+  /** Old settings also have texts to exclude, that now are rules. */
+  | { type: 'loadSettings'; settings: Settings; exclusions: readonly NameRule[] }
   /** Changes the given decisions of one or many movements, and keeps the others. Locked ones are left as they are. */
   | { type: 'edit'; ids: readonly string[]; changes: Partial<Omit<Edit, 'lock'>> }
   | { type: 'lock'; ids: readonly string[] }
@@ -58,6 +60,7 @@ type SessionChange =
 /** Changes of names, texts, defaults and saved rules. */
 type NameChange =
   | { type: 'loadRules'; rules: readonly NameRule[] }
+  | { type: 'addRecommended' }
   | { type: 'renameGroup'; from: string; to: string }
   /** Names some movements. With a text, also all the others that have it, now and in the next files. */
   | { type: 'nameRows'; ids: readonly string[]; name: string; text: Recognition | null }
@@ -115,7 +118,7 @@ function undo(history: SessionHistory): SessionHistory {
  */
 function changeSession(session: Session, action: SessionChange): Session {
   if (action.type === 'import') return addFile(session, action.file)
-  if (action.type === 'loadSettings') return { ...session, settings: action.settings }
+  if (action.type === 'loadSettings') return addExclusions({ ...session, settings: action.settings }, action.exclusions)
   if (action.type === 'edit') return editRows(session, action.ids, action.changes)
   if (action.type === 'lock') return lockRows(session, action.ids)
   if (action.type === 'unlock') return unlockRows(session, action.ids)
@@ -130,6 +133,7 @@ function changeSession(session: Session, action: SessionChange): Session {
  */
 function changeNames(session: Session, action: NameChange): Session {
   if (action.type === 'loadRules') return loadRules(session, action.rules)
+  if (action.type === 'addRecommended') return addRecommended(session)
   if (action.type === 'renameGroup') return renameGroup(session, action.from, action.to)
   if (action.type === 'nameRows') return nameRows(session, action.ids, action.name, action.text)
   if (action.type === 'addText') return addText(session, action.name, action.text)

@@ -120,7 +120,10 @@ function describeImport(imported: readonly NewFile[], refused: readonly RefusedF
  */
 async function readSettingsChange(file: File): Promise<Loaded<Change>> {
   const loaded = await loadSettings(file)
-  return 'problems' in loaded ? loaded : { content: { action: { type: 'loadSettings', settings: loaded.content }, notes: [] } }
+  if ('problems' in loaded) return loaded
+  const { exclusions } = loaded.content
+  const notes = exclusions.length > 0 ? [`Its texts to exclude are now rules: ${exclusions.map(({ name }) => name).join('; ')}.`] : []
+  return { content: { action: { type: 'loadSettings', ...loaded.content }, notes } }
 }
 
 /**

@@ -6,12 +6,10 @@ const ING_INCOMING_TRANSFERS = new Set(['Accredito Bonifico', 'Accredito Bonific
 
 const ING_TYPES = new Set([...ING_INCOMING_TRANSFERS, 'Pagamento Carta', 'Bonifico In Uscita', 'Accredito Stipendio/Pensione', 'Addebito Diretto', 'Giroconto'])
 
-/** Money that moves between the user's own accounts, or that is not a real income. */
-const SATISPAY_INTERNAL_TYPES = new Set(['Dalla Banca', 'Verso la Banca', 'Deposito Risparmi', 'Prelievo Risparmi', 'Deposito Investimento', 'Prelievo Investimento', 'Cashback', 'Punti'])
-
 const SATISPAY_PERSON_TYPES = new Set(['a una Persona', 'da una Persona'])
 
-const SATISPAY_TYPES = new Set([...SATISPAY_INTERNAL_TYPES, ...SATISPAY_PERSON_TYPES, 'a un Negozio', 'Rimborso', 'PagoPA', 'Carta Regalo', 'Regalo Ricevuto'])
+/** Types that can be an expense or an income. The others, such as savings, are for the user or for a rule to judge. */
+const SATISPAY_TYPES = new Set([...SATISPAY_PERSON_TYPES, 'a un Negozio', 'Rimborso', 'PagoPA', 'Carta Regalo', 'Regalo Ricevuto'])
 
 /** `null` is the status of ING, which has none. */
 const FINAL_STATUSES = new Set([null, 'Approvato'])
@@ -80,14 +78,4 @@ export function isTopUpFromBank(row: FileRow): boolean {
 export function isWithdrawalToBank(row: FileRow): boolean {
   const { file, movement } = row
   return file.source === 'ing' && ING_INCOMING_TRANSFERS.has(movement.type) && /^satispay\b/.test(normalizeText(movement.name))
-}
-
-/**
- * Tells whether the money only moved between accounts, savings and investments, or is cashback or points.
- * @param row - Movement of any source.
- */
-export function isInternal(row: FileRow): boolean {
-  if (row.file.source === 'ing') return isTopUpFromBank(row) || isWithdrawalToBank(row)
-  const { type, name } = row.movement
-  return SATISPAY_INTERNAL_TYPES.has(type) || (type === 'Rimborso' && normalizeText(name).includes('cashback'))
 }

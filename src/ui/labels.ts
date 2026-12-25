@@ -20,10 +20,8 @@ export const STATE_LABELS: Record<RowState, string> = { review: 'To review', rea
 export const REASON_LABELS: Record<ExclusionReason, string> = {
   duplicate: 'already in another file',
   'not-approved': 'waiting or cancelled',
-  internal: 'transfer or savings',
   'between-us': 'between your accounts',
-  'excluded-text': 'text in the settings',
-  'by-default': 'always, by its name',
+  'by-default': 'by a rule',
   'by-hand': 'by you',
 }
 

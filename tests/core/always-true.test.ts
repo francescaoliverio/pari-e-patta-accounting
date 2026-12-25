@@ -10,7 +10,7 @@ import type { Row } from '../../src/core/row.ts'
 import { readSession, writeSession } from '../../src/core/session-file.ts'
 import { listSessionRows } from '../../src/core/session-rows.ts'
 import { EMPTY_HISTORY, sessionReducer, type SessionAction, type SessionHistory } from '../../src/core/session.ts'
-import type { Settings } from '../../src/core/settings.ts'
+import { readOldExclusions, type Settings } from '../../src/core/settings.ts'
 import { normalizeText } from '../../src/core/text.ts'
 import { importIng, importSatispay } from '../support/files.ts'
 import { inventMovements } from '../support/movements.ts'
@@ -19,7 +19,6 @@ import { nameRule } from '../support/session.ts'
 
 const SETTINGS: Settings = {
   people: { F: ['Black Alice'], M: ['Billie White'] },
-  excludedTexts: ['birthday'],
   incomeCategories: { always: ['Extra'], onlyPositive: ['Gifts'] },
   categories: ['Bar', 'Extra'],
 }
@@ -42,7 +41,7 @@ function importAll(random: Random, count: number): SessionHistory {
     { type: 'import', file: importIng(forM, '', 'M') },
     { type: 'import', file: importSatispay(forM.slice(0, Math.ceil(count / 2)), '', 'M') },
     { type: 'import', file: importSatispay(forM, '', 'M') },
-    { type: 'loadSettings', settings: SETTINGS },
+    { type: 'loadSettings', settings: SETTINGS, exclusions: readOldExclusions({ excludedTexts: ['birthday'] }) },
     { type: 'loadRules', rules: RULES },
   ]
   return actions.reduce(sessionReducer, EMPTY_HISTORY)
@@ -66,7 +65,11 @@ function inventAction(random: Random, { session }: SessionHistory): SessionActio
   const row = random.pick(rows)
   const ids = Array.from({ length: random.integer(1, 60) }, () => random.pick(rows).id)
   const name = random.pick([row.answers.name, random.pick(NAMES)])
-  const text = { match: random.pick(['exact', 'contains'] as const), text: random.pick([row.movement.name, random.pick(TEXTS)]) }
+  const text = {
+    match: random.pick(['exact', 'contains'] as const),
+    ...random.pick([{}, { in: 'type' as const }, { in: 'anywhere' as const }]),
+    text: random.pick([row.movement.name, row.movement.type, random.pick(TEXTS)]),
+  }
   return random.pick<() => SessionAction>([
     () => inventEdit(random, rows),
     () => ({ type: 'lock', ids }),
@@ -84,6 +87,7 @@ function inventAction(random: Random, { session }: SessionHistory): SessionActio
     () => ({ type: 'saveNames', names: [name] }),
     () => ({ type: 'forgetName', name }),
     () => ({ type: 'loadRules', rules: RULES }),
+    () => ({ type: 'addRecommended' }),
   ])()
 }
 
@@ -156,7 +160,7 @@ describe.each([1, 2, 3, 4, 5, 6, 7, 8])('any session, with seed %i', (seed) => {
     for (const { session } of states) {
       const names = session.names.map(({ name }) => normalizeText(name))
       expect(new Set(names).size).toBe(names.length)
-      const texts = session.names.flatMap(({ recognizedBy }) => recognizedBy.map(({ match, text }) => `${match} ${text}`))
+      const texts = session.names.flatMap(({ recognizedBy }) => recognizedBy.map(({ match, in: place, text }) => `${match} ${place} ${text}`))
       expect(new Set(texts).size).toBe(texts.length)
     }
   })
