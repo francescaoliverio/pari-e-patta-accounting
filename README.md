@@ -1,6 +1,13 @@
+<div align="center">
+
+<img src="./assets/github-preview.png" alt="The name Pari e patta on a yellow card, with rows of round shapes around it. Each shape has an eye that looks at the card." width="360">
+
 # Pari e patta
 
-Italian for "all square". Turns bank exports into shared expenses for two people.
+[🌐 Live on Cloudflare!](https://pari-e-patta.francesca-oliverio.workers.dev/)
+</div>
+
+Italian for _all square_. Turns bank exports into shared expenses for two people.
 
 The app reads ING and Satispay exports, helps classify the movements, and copies them as rows ready for a Google Sheet.
 
@@ -98,7 +105,8 @@ The browser tests are not in the CI. The first time they need `npx playwright in
 | `src/ui/` | React interface: `files/`, `config/` and `movements/` are the three screens, and `controls/` is shared |
 | `src/styles/` | Palette, roles of the colors and base styles |
 | `tests/` | Tests, invented files and the generator of movements. `tests/browser/` runs in a real browser |
-| `public/` | Security policy, and the theme chosen before the page is drawn |
+| `public/` | Security policy, icons, image of the link preview, and the theme chosen before the page is drawn |
+| `assets/` | Image of this page |
 | `scripts/` | Check for private data, that runs before a commit |
 
 ## Another bank or service

@@ -1,6 +1,7 @@
 import { IconButton } from './controls/IconButton.tsx'
 import { Icon } from './controls/icons/Icon.tsx'
 import styles from './Header.module.css'
+import { Logo } from './Logo.tsx'
 import { useDarkTheme } from './theme.ts'
 
 type Props = {
@@ -12,13 +13,14 @@ type Props = {
   onUndo: () => void
 }
 
-/** Name of the app, files, undo and theme. */
+/** Logo and name of the app, files, undo and theme. The logo is larger on the files screen. */
 export function Header({ onFiles, hasUnsavedConfig, canUndo, onUndo }: Props) {
   const [isDark, setDark] = useDarkTheme()
   return (
     <header className={styles.header}>
       <h1 className={styles.title} lang="it">
-        Pari e patta
+        <Logo size={onFiles ? 40 : 64} />
+        <span>Pari e patta</span>
       </h1>
       {onFiles && (
         <IconButton
