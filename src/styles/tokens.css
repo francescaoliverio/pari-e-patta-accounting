@@ -50,6 +50,14 @@
   --color-done: var(--lemony);
   --color-excluded: var(--periwinkle);
 
+  /* ---------- Roles: logo, the same in both themes ---------- */
+
+  --color-logo-top: var(--violet);
+  --color-logo-bottom: var(--teal);
+  --color-logo-shared: var(--lemony);
+  --color-logo-eye: var(--ivory);
+  --color-logo-pupil: var(--jet);
+
   /* ---------- Text: the size of the page is 1rem, and the headings are in base.css ---------- */
 
   --text-s: 0.875rem;

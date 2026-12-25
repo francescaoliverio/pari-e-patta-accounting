@@ -1,0 +1,25 @@
+@layer components {
+  .logo {
+    flex: none;
+  }
+
+  .top {
+    fill: var(--color-logo-top);
+  }
+
+  .bottom {
+    fill: var(--color-logo-bottom);
+  }
+
+  .shared {
+    fill: var(--color-logo-shared);
+  }
+
+  .eye {
+    fill: var(--color-logo-eye);
+  }
+
+  .pupil {
+    fill: var(--color-logo-pupil);
+  }
+}
