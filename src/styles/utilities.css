@@ -64,3 +64,12 @@
     background: var(--color-field);
   }
 }
+
+/* A page with only a few words */
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-inline-size: 40rem;
+  padding: var(--space-page);
+}

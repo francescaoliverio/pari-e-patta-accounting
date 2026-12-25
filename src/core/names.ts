@@ -96,6 +96,17 @@ export function areSameRules(first: readonly NameRule[], second: readonly NameRu
 }
 
 /**
+ * Finds the names that are different in two lists: changed, added or removed. They are normalized.
+ * @param first - Rules with different names.
+ * @param second - Rules to compare them with.
+ */
+export function findDifferences(first: readonly NameRule[], second: readonly NameRule[]): Set<string> {
+  /** Lists the names with a rule that the other list does not have. */
+  const findOwn = (rules: readonly NameRule[], others: readonly NameRule[]) => rules.filter((rule) => !others.some((other) => isSameRule(rule, other))).map(({ name }) => normalizeText(name))
+  return new Set([...findOwn(first, second), ...findOwn(second, first)])
+}
+
+/**
  * Compares the values of two rules, and not their order or how they are written in a file.
  * @param first - Any rule.
  * @param second - Any rule.

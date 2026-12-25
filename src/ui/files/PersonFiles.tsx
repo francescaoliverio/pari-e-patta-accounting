@@ -1,0 +1,108 @@
+import { checkBalance } from '../../core/balance.ts'
+import type { Person, SourceFile } from '../../core/movement.ts'
+import { findCoverage } from '../../core/period.ts'
+import { Icon } from '../controls/icons/Icon.tsx'
+import { Tag } from '../controls/Tag.tsx'
+import { showAmount, showCount, showDay } from '../labels.ts'
+import styles from './PersonFiles.module.css'
+import type { RefusedFile } from './useFileActions.ts'
+
+type Props = {
+  holder: Person
+  files: readonly SourceFile[]
+  /** Files that look like the same export, imported for both people. */
+  shared: readonly (readonly [SourceFile, SourceFile])[]
+  refused: readonly RefusedFile[]
+  onImport: (files: File[], holder: Person) => void
+}
+
+/** Area for the bank files of one person, with what was found in each one. */
+export function PersonFiles({ holder, files, shared, refused, onImport }: Props) {
+  return (
+    <section className={styles.person} aria-label={`Files of ${holder}`}>
+      <h2 className={styles.letter}>{holder}</h2>
+      <label className={styles.drop}>
+        <input
+          type="file"
+          multiple
+          accept=".csv,.xlsx"
+          aria-label={`Add bank files of ${holder}`}
+          onChange={(event) => {
+            onImport([...(event.currentTarget.files ?? [])], holder)
+            // Otherwise choosing the same file again, after correcting it, would do nothing
+            event.currentTarget.value = ''
+          }}
+        />
+        <Icon name="upload" size={28} />
+        <span>Drop ING and Satispay files here, or choose them</span>
+      </label>
+      <ul>
+        {files.map((file) => (
+          <ImportedFile key={file.id} file={file} twin={shared.find((pair) => pair.includes(file))?.find((other) => other !== file)} />
+        ))}
+        {refused.map(({ name, problems }, index) => (
+          // oxlint-disable-next-line react/no-array-index-key -- the same file can be refused twice
+          <li key={`${name} ${index}`} className={styles.file}>
+            <div className={styles.facts}>
+              <span className={styles.name}>{name}</span>
+              <Tag kind="warning">Not imported</Tag>
+            </div>
+            {problems.map((problem) => (
+              <p key={problem} className={styles.problem}>
+                {problem}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** What was found in a file: days, movements, balance, and the rows that could not be read. */
+function ImportedFile({ file, twin }: { file: SourceFile; twin: SourceFile | undefined }) {
+  const { from, to } = findCoverage([file])
+  return (
+    <li className={styles.file}>
+      <div className={styles.facts}>
+        <span className={styles.name}>{file.name}</span>
+        {from && to && (
+          <span>
+            {showDay(from)} to {showDay(to)}
+          </span>
+        )}
+        <span>{showCount(file.movements.length, 'movement')}</span>
+        <BalanceTag file={file} />
+        {twin && <Tag kind="warning">{`Same as a file of ${twin.holder}`}</Tag>}
+      </div>
+      {twin && <p className={styles.problem}>Its movements are counted for both people. If it was a mistake, press Undo and add it to the right person.</p>}
+      {file.unreadable.length > 0 && <UnreadableRows file={file} />}
+    </li>
+  )
+}
+
+/** Says whether the balance written in the file agrees with its movements. */
+function BalanceTag({ file }: { file: SourceFile }) {
+  const difference = checkBalance(file)?.difference ?? null
+  if (difference === null) return <Tag kind="warning">No balance to check</Tag>
+  if (difference === 0) return <Tag kind="match">Balance matches</Tag>
+  return <Tag kind="warning">{`Balance does not match, ${showAmount(difference)}`}</Tag>
+}
+
+/** Rows that could not be read, open from the start because they need a look. */
+function UnreadableRows({ file }: { file: SourceFile }) {
+  return (
+    <details open className={styles.problem}>
+      <summary>
+        <strong>{showCount(file.unreadable.length, 'unreadable row')}</strong>
+      </summary>
+      <ul>
+        {file.unreadable.map(({ line, reason, text }) => (
+          <li key={line}>
+            Line {line}: {reason}. {text}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}

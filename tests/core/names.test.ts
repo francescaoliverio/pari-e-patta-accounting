@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areSameRules, createNameFinder, findSavedState, isRecognized, type NameEntry, type NameRule, type Recognition } from '../../src/core/names.ts'
+import { areSameRules, findDifferences, createNameFinder, findSavedState, isRecognized, type NameEntry, type NameRule, type Recognition } from '../../src/core/names.ts'
 
 const RULE: NameRule = {
   name: 'Bar Turin',
@@ -81,5 +81,16 @@ describe('findSavedState', () => {
   ])('sees a change of %o', (change) => {
     expect(findSavedState({ ...RULE, saved: [{ ...RULE, ...change }] })).toBe('changed')
     expect(areSameRules([RULE], [{ ...RULE, ...change }])).toBe(false)
+  })
+})
+
+describe('findDifferences', () => {
+  it('counts each name once: changed, added or removed', () => {
+    const [market, rent] = [
+      { ...RULE, name: 'Market' },
+      { ...RULE, name: 'Rent' },
+    ]
+    expect(findDifferences([RULE, market], [market, RULE]).size).toBe(0)
+    expect(findDifferences([{ ...RULE, owner: 'F' }, market], [RULE, rent]).size).toBe(3)
   })
 })
