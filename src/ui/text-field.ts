@@ -3,5 +3,6 @@
  * @param element - Element with the focus.
  */
 export function isTextField(element: EventTarget | null): boolean {
+  if (element instanceof HTMLTextAreaElement) return true
   return element instanceof HTMLInputElement && !['checkbox', 'file'].includes(element.type)
 }

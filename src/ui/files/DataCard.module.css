@@ -31,5 +31,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+
+    .card > & {
+      margin-block-start: var(--space-3);
+    }
   }
 }

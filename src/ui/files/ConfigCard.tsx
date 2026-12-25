@@ -2,20 +2,28 @@ import { useState, type Dispatch } from 'react'
 import { findUnlistedCategories } from '../../core/categories.ts'
 import { writeConfig } from '../../core/config-file.ts'
 import { findDifferences } from '../../core/names.ts'
-import { addRecommended } from '../../core/recommended.ts'
 import { listChangedNames, sessionReducer, takeConfig, type SessionAction, type SessionHistory } from '../../core/session.ts'
 import { hasAccountNames, isSameSettings } from '../../core/settings.ts'
 import { Dialog } from '../controls/Dialog.tsx'
 import { IconButton, IconFileField } from '../controls/IconButton.tsx'
 import { MainButton } from '../controls/MainButton.tsx'
+import { RecommendedButton } from '../controls/RecommendedButton.tsx'
 import { showCount } from '../labels.ts'
 import { downloadText } from '../load-files.ts'
 import { Choices, DataCard } from './DataCard.tsx'
 
-type Props = { history: SessionHistory; dispatch: Dispatch<SessionAction>; notes: readonly string[]; announce: (text: string) => void; onChoose: (file: File) => void }
+type Props = {
+  history: SessionHistory
+  dispatch: Dispatch<SessionAction>
+  notes: readonly string[]
+  announce: (text: string) => void
+  onChoose: (file: File) => void
+  /** Opens the screen of the settings and the rules. */
+  onEdit: () => void
+}
 
 /** Settings and rules: people, categories, and the names saved for the next times. The file is the only copy that lasts. */
-export function ConfigCard({ history, dispatch, notes, announce, onChoose }: Props) {
+export function ConfigCard({ history, dispatch, notes, announce, onChoose, onEdit }: Props) {
   const [isAsking, setIsAsking] = useState(false)
   const { session, downloaded } = history
   const { settings, rules } = takeConfig(session)
@@ -37,12 +45,6 @@ export function ConfigCard({ history, dispatch, notes, announce, onChoose }: Pro
     announce('Settings and rules downloaded.')
   }
 
-  /** Adds the recommended rules, and says it. */
-  const addAll = () => {
-    dispatch({ type: 'addRecommended' })
-    announce('Recommended rules added: top-ups, savings and cashback of Satispay are excluded, and the names are shorter. You can change them like the others.')
-  }
-
   return (
     <DataCard
       title="Settings and rules"
@@ -62,13 +64,12 @@ export function ConfigCard({ history, dispatch, notes, announce, onChoose }: Pro
         </>
       }
     >
-      {addRecommended(session) !== session && (
-        <Choices>
-          <MainButton isQuiet icon="plus" onClick={addAll} title="Top-ups, savings and cashback of Satispay always excluded, and names without SumUp or the kind of company">
-            Add the recommended rules
-          </MainButton>
-        </Choices>
-      )}
+      <Choices>
+        <MainButton isQuiet icon="sliders" onClick={onEdit}>
+          View and change
+        </MainButton>
+        <RecommendedButton session={session} dispatch={dispatch} announce={announce} />
+      </Choices>
       {isAsking && (
         <Dialog title="Download settings and rules" onClose={() => setIsAsking(false)}>
           <p>

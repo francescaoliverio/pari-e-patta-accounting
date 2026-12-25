@@ -1,7 +1,9 @@
 import { formatDay } from '../core/day.ts'
 import type { ExclusionReason } from '../core/exclusions.ts'
 import type { Source } from '../core/movement.ts'
+import { findEntry, type Default, type Recognition } from '../core/names.ts'
 import { OWNERS, type Letters } from '../core/owner.ts'
+import type { Session } from '../core/session.ts'
 import type { SaveState } from './session-store.ts'
 import type { Row, RowState } from '../core/row.ts'
 import type { Group, View } from '../core/view.ts'
@@ -93,4 +95,36 @@ export function describeGroup(group: Group, groupBy: View['groupBy'], letters: L
 function findLetter(value: string, letters: Letters): string {
   const owner = OWNERS.find((candidate) => candidate === value)
   return owner ? letters[owner] : value
+}
+
+/**
+ * Says what a text looks for, such as `contains “rent” anywhere`.
+ * @param recognition - Text with its kind.
+ */
+export function describeRecognition(recognition: Recognition): string {
+  const { match, in: place, text } = recognition
+  const where = { name: '', type: ' in the type', anywhere: ' anywhere' }[place ?? 'name']
+  return `${match === 'exact' ? 'is' : 'contains'} “${text}”${where}`
+}
+
+/**
+ * Says what a rule does with its movements.
+ * @param rule - Default of a name.
+ * @param letters - What stands for each person.
+ */
+export function describeDefault(rule: Default, letters: Letters): string {
+  const { category, owner, exclude } = rule
+  if (exclude) return 'Excluded'
+  return [category ?? 'Ask the category', owner ? `for ${letters[owner]}` : 'ask who it is for'].join(', ')
+}
+
+/**
+ * Says that two names are one, and if the default of the one that stays excludes the movements of the other.
+ * @param session - Session before the change.
+ * @param from - Name that goes away.
+ * @param name - Name that stays.
+ */
+export function describeJoin(session: Session, from: string, name: string): string {
+  const isExcluding = findEntry(session.names, name)?.exclude && !findEntry(session.names, from)?.exclude
+  return `${from} joined to ${name}.${isExcluding ? ' Its movements are now excluded.' : ''}`
 }

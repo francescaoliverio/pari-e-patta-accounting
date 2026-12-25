@@ -5,16 +5,16 @@ import { OWNERS } from '../../core/owner.ts'
 import { countTaken, resolveName } from '../../core/session-names.ts'
 import type { Session } from '../../core/session.ts'
 import { isSameText, normalizeText } from '../../core/text.ts'
-import { Dialog } from '../controls/Dialog.tsx'
-import { IconButton } from '../controls/IconButton.tsx'
-import { MainButton } from '../controls/MainButton.tsx'
-import { CategoryOptions, OwnerOptions } from '../controls/Options.tsx'
-import { TextField } from '../controls/TextField.tsx'
-import { showCount, type Message } from '../labels.ts'
+import { Dialog } from './Dialog.tsx'
+import { IconButton } from './IconButton.tsx'
+import { MainButton } from './MainButton.tsx'
+import { CategoryOptions, OwnerOptions } from './Options.tsx'
+import { TextField } from './TextField.tsx'
+import { describeRecognition, showCount, type Message } from '../labels.ts'
+import type { NameActions } from '../name-actions.ts'
 import styles from './NameDialog.module.css'
-import type { MovementActions } from './useMovementActions.ts'
 
-type Props = { name: string; session: Session; actions: MovementActions; message: Message; onClose: () => void }
+type Props = { name: string; session: Session; actions: NameActions; message: Message; onClose: () => void }
 
 /** Dialog of a name: its default, and the texts it is recognized by. Each change applies at once, and can be undone. */
 export function NameDialog({ name, session, actions, message, onClose }: Props) {
@@ -95,17 +95,10 @@ const KINDS = [
 ] as const
 
 const PLACES = [
-  { value: 'name', label: 'in the name', shown: '' },
-  { value: 'type', label: 'in the type', shown: ' in the type' },
-  { value: 'anywhere', label: 'anywhere', shown: ' anywhere' },
+  { value: 'name', label: 'in the name' },
+  { value: 'type', label: 'in the type' },
+  { value: 'anywhere', label: 'anywhere' },
 ] as const
-
-/** Says what a text looks for, such as `contains “rent” anywhere`. */
-function describeRecognition(recognition: Recognition): string {
-  const { match, text } = recognition
-  const place = PLACES.find(({ value }) => value === recognition.in)
-  return `${match === 'exact' ? 'is' : 'contains'} “${text}”${place?.shown ?? ''}`
-}
 
 /** Texts of the bank files a name is recognized by, with a field to add another. */
 function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session' | 'actions'> & { texts: readonly Recognition[] }) {

@@ -10,10 +10,10 @@ import { PersonFiles } from './PersonFiles.tsx'
 import { SessionCard } from './SessionCard.tsx'
 import type { FileActions } from './useFileActions.ts'
 
-type Props = { tools: SessionTools; rows: readonly Row[]; actions: FileActions; announce: (text: string) => void; onGo: () => void }
+type Props = { tools: SessionTools; rows: readonly Row[]; actions: FileActions; announce: (text: string) => void; onGo: () => void; onEdit: () => void }
 
 /** Screen to load the bank files, settings and rules, and a saved session. */
-export function FilesScreen({ tools, rows, actions, announce, onGo }: Props) {
+export function FilesScreen({ tools, rows, actions, announce, onGo, onEdit }: Props) {
   const { files, settings } = tools.history.session
   const names = { A: settings.people.A.name || settings.people.A.letter, B: settings.people.B.name || settings.people.B.letter }
   const shared = findSharedFiles(files)
@@ -34,7 +34,7 @@ export function FilesScreen({ tools, rows, actions, announce, onGo }: Props) {
         ))}
       </div>
       <div className={styles.row}>
-        <ConfigCard history={tools.history} dispatch={tools.dispatch} notes={actions.notes.config} announce={announce} onChoose={actions.onConfig} />
+        <ConfigCard history={tools.history} dispatch={tools.dispatch} notes={actions.notes.config} announce={announce} onChoose={actions.onConfig} onEdit={onEdit} />
         <SessionCard tools={tools} actions={actions} announce={announce} />
       </div>
       <div className={styles.end}>

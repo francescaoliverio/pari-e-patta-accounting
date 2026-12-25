@@ -1,21 +1,19 @@
 import { useLayoutEffect, useMemo, useRef, useState, type Dispatch } from 'react'
-import { findEntry, type SavedState } from '../../core/names.ts'
+import type { SavedState } from '../../core/names.ts'
 import type { Row } from '../../core/row.ts'
 import { resolveName } from '../../core/session-names.ts'
 import type { Session, SessionAction } from '../../core/session.ts'
 import { normalizeText } from '../../core/text.ts'
 import type { Group, View } from '../../core/view.ts'
+import { describeJoin } from '../labels.ts'
+import type { NameActions } from '../name-actions.ts'
 import type { Selection } from './useSelection.ts'
 
 /** What the controls of the movements can do. It is always the same object, so a change of one row does not draw all the others again. */
-export type MovementActions = {
+export type MovementActions = NameActions & {
   /** Applies a change, and says it. */
   change: (action: SessionAction, message: string) => void
   announce: (message: string) => void
-  /** Gives a new name to a whole group, and keeps it open if it was. */
-  rename: (from: string, typed: string) => void
-  /** Saves a name for the next times, or forgets it when it is already saved as it is. */
-  toggleSaved: (name: string, saved: SavedState) => void
   /** Gives a new name to one movement. */
   nameRow: (row: Row, typed: string) => void
   /** Opens the dialog of a name, from one of its movements. */
@@ -90,12 +88,6 @@ export function useMovementActions({ session, selection, dispatch, announce }: P
   const closeName = () => setNamed(null)
 
   return { actions, isOpen, setGroups, named, closeName }
-}
-
-/** Says that two names are one, and if the default of the one that stays excludes the movements of the other. */
-function describeJoin({ names }: Session, from: string, name: string): string {
-  const isExcluding = findEntry(names, name)?.exclude && !findEntry(names, from)?.exclude
-  return `${from} joined to ${name}.${isExcluding ? ' Its movements are now excluded.' : ''}`
 }
 
 /** Makes the key of a group. A name with other capitals is the same group. */
