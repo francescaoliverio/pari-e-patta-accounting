@@ -21,23 +21,27 @@ Client-side React and TypeScript web app for two people who share expenses. It r
 
 - Never copy real bank data (names, IBANs, movements, rules) into code, tests, docs or commits.
 - The pre-commit hook blocks data files, JSON included. Never add a data file to its list of allowed settings files.
-- Test files go in `tests/fixtures/`, with invented data that keeps the structure of the real exports.
+- Data files for the tests go in `tests/fixtures/`, and the code that invents movements in `tests/support/`. Both keep the structure of the real exports.
 - Invented people always have women's names, such as Alice Black and Billie White, in tests, docs and examples. Men are already overrepresented in tech.
 
 ## Architecture
 
-- `src/core/`: pure TypeScript, no DOM, no React. Parsing, rules, balances, export. `src/files/`: reads the bytes of a file with the browser APIs (zip, XML, text) and gives plain rows to the core. `src/ui/`: React. The UI imports the other two, never the opposite.
+- `src/core/`: pure TypeScript, no DOM, no React. Parsing, rules, balances, export. `src/files/`: reads the bytes of a file with the browser APIs (zip, XML, text) and gives plain rows to the core. `src/ui/`: React, with `controls/` shared by the three screens, `files/`, `config/` (settings and rules) and `movements/`. The UI imports the other two, never the opposite.
 - Amounts are integer cents. Dates use Temporal.
-- File content enters as `unknown` and is validated right away. A row that cannot be read becomes an entry in the import report: it never stops the import and never disappears.
-- Session state lives in one reducer (`src/core/session.ts`) and is replaced, never mutated, so undo restores the previous state. Answers, status, reasons and groups are worked out from it (`src/core/session-rows.ts`), never stored. `data-*` attributes are never a source of state.
-- Nothing is sent to a server: the policy in `public/_headers` blocks every connection. Never loosen it without asking. `localStorage` holds only the theme and the session in progress, so work can continue on another day. Saved data is validated when it is read back, like any external data. The user can clear the session.
+- File content enters as `unknown` and is validated right away. A row that cannot be read is listed under its file with the reason: it never stops the import and never disappears.
+- Session state lives in one reducer (`src/core/session.ts`) and is replaced, never mutated, so undo restores the previous state. Answers, status and reasons (`src/core/session-rows.ts`) and groups (`src/core/view.ts`) are worked out from it, never stored. Filters, search and order are only on the page (`useView.ts`), and a change of the period is not an undo step. `data-*` attributes are never a source of state.
+- The code knows how to apply the rules, not which ones: people, letters, categories, exclusions and what to take off the names come from the file of the user. Without rules it excludes only copies, payments that were not approved and transfers between the two people. The rules useful to everyone are in `src/core/sources/recommended.ts`, and the user chooses whether to add them.
+- What depends on a bank or a service is only in `src/core/sources/` and in `src/files/bank-file.ts`: the rest asks `SOURCES`.
+- Nothing is sent to a server: the policy in `public/_headers` blocks every connection. Never loosen it without asking. `localStorage` holds only the theme, the session in progress, so work can continue on another day, and a session that could not be read, until the user deletes it. Saved data is validated when it is read back, like any external data. Two open tabs follow each other: test any change to `useSession.ts` with `npm run test:browser`. The user can clear the session.
 
 ## Code
 
-`npm run check` enforces formatting, lint and types: the config files are the reference, do not repeat them here. The rules below are not automated:
+`npm run check` enforces formatting, lint and types, and runs the unit tests: the config files are the reference, do not repeat them here. The rules below are not automated:
 
 - Everything in English, invented data included. Italian appears only as data to recognize, such as `Pagamento Carta`.
 - JSDoc says what the code does now, not its history. Comments are impersonal, never "we".
 - Every fixed bug gets a test.
 - Native HTML elements first. Keep the focus in place after an edit, announce changes, never show a state only with color.
+- Colors: components use the roles of `src/styles/tokens.css`, never the palette or a new color. A color of the browser counts as a new one.
+- After a change of the interface run `npm run test:browser`: it checks the whole path, accessibility and colors, and is not in the CI.
 - UI copy is plain: no uppercase labels with wide letter spacing, no punchlines.

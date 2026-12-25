@@ -69,7 +69,7 @@ export function PeopleSection(props: Props) {
                   {
                     key: 'accountNames',
                     label: 'Names of the account',
-                    hint: 'As the banks write them, one for each line, such as “Alice Black” and “Black Alice”.',
+                    hint: 'As the banks write them, one for each line, such as “Alice Black”. The order of the words makes no difference.',
                     isChanged: isChanged((all) => all.people[person].accountNames),
                     lines: accountNames,
                   },
