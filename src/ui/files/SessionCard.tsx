@@ -18,7 +18,7 @@ export function SessionCard({ tools, actions, announce }: { tools: SessionTools;
   const [isClearing, setIsClearing] = useState(false)
   const { history, saveState, damaged, onForgetDamaged, onClear } = tools
   const isEmpty = describeSession(history) === null
-  const missing = findDifferences(listSavedRules(history.session.names), history.downloaded).size
+  const missing = findDifferences(listSavedRules(history.session.names), history.downloaded.rules).size
 
   /** Starts again, with or without settings and saved names. */
   const clear = (keep: 'settings' | 'nothing') => {

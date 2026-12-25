@@ -20,7 +20,7 @@ export function listSessionRows(session: Session): Row[] {
   const { settings, names } = session
   const fileRows = listRows(session.files)
   const duplicates = findDuplicates(fileRows)
-  const people = settings ? [...settings.people.F, ...settings.people.M] : []
+  const people = [...settings.people.A.accountNames, ...settings.people.B.accountNames]
   const entries = new Map(names.map((entry) => [normalizeText(entry.name), entry]))
   const nameOf = createNaming(names)
   return fileRows

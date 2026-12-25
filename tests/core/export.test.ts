@@ -4,8 +4,9 @@ import type { Movement } from '../../src/core/movement.ts'
 import { WHOLE_PERIOD } from '../../src/core/period.ts'
 import type { Answers, Row } from '../../src/core/row.ts'
 import { firstRow, ingFile } from '../support/files.ts'
+import { SETTINGS } from '../support/session.ts'
 
-const INCOME = { always: ['Salary', 'Extra'], onlyPositive: ['Gifts'] }
+const SHEET = { ...SETTINGS, incomeCategories: { always: ['Salary', 'Extra'], onlyPositive: ['Gifts'] } }
 
 /** Makes a done row with ordinary answers. */
 const doneRow = (movement: Partial<Movement>, answers: Partial<Answers> = {}, row: Partial<Row> = {}): Row => ({
@@ -16,7 +17,7 @@ const doneRow = (movement: Partial<Movement>, answers: Partial<Answers> = {}, ro
   amount: movement.amount ?? -120,
   isLocked: true,
   isDisputed: false,
-  answers: { name: 'Bar Turin', category: 'Bar', owner: '2', note: '', ...answers },
+  answers: { name: 'Bar Turin', category: 'Bar', owner: 'both', note: '', ...answers },
   state: 'done',
   reason: null,
   ...row,
@@ -24,8 +25,8 @@ const doneRow = (movement: Partial<Movement>, answers: Partial<Answers> = {}, ro
 
 /** Gives the text of the blocks of F, first the expenses and then the income. */
 const textsOf = (...rows: Row[]) =>
-  exportRows(rows, INCOME, WHOLE_PERIOD)
-    .blocks.filter(({ holder }) => holder === 'F')
+  exportRows(rows, SHEET, WHOLE_PERIOD)
+    .blocks.filter(({ holder }) => holder === 'A')
     .map(({ text }) => text)
 
 describe('exportRows', () => {
@@ -55,18 +56,18 @@ describe('exportRows', () => {
     ['Gifts', 0, 'expenses', '0,00'],
     ['Bar', 100, 'expenses', '-1,00'],
   ])('puts %s of %i cents in %s as %s', (category, amount, tab, written) => {
-    const blocks = exportRows([doneRow({ amount }, { category })], INCOME, WHOLE_PERIOD).blocks.filter(({ count }) => count > 0)
-    expect(blocks).toEqual([{ holder: 'F', tab, count: 1, text: `01/02/2026\tBar Turin\t${written}\t${category}\t2\t` }])
+    const blocks = exportRows([doneRow({ amount }, { category })], SHEET, WHOLE_PERIOD).blocks.filter(({ count }) => count > 0)
+    expect(blocks).toEqual([{ holder: 'A', tab, count: 1, text: `01/02/2026\tBar Turin\t${written}\t${category}\t2\t` }])
   })
 
   it('gives four blocks, one for each person and tab, also when they are empty', () => {
     const row = doneRow({})
-    const { blocks } = exportRows([row, { ...row, file: { ...row.file, holder: 'M' } }], INCOME, WHOLE_PERIOD)
+    const { blocks } = exportRows([row, { ...row, file: { ...row.file, holder: 'B' } }], SHEET, WHOLE_PERIOD)
     expect(blocks.map(({ holder, tab, count }) => [holder, tab, count])).toEqual([
-      ['F', 'expenses', 1],
-      ['F', 'income', 0],
-      ['M', 'expenses', 1],
-      ['M', 'income', 0],
+      ['A', 'expenses', 1],
+      ['A', 'income', 0],
+      ['B', 'expenses', 1],
+      ['B', 'income', 0],
     ])
   })
 
@@ -92,11 +93,11 @@ describe('exportRows', () => {
       doneRow({}, {}, { state: 'review' }),
       doneRow({}, {}, { state: 'ready' }),
       doneRow({}, {}, { state: 'excluded', reason: 'by-default' }),
-      doneRow({}, {}, { state: 'ready', file: ingFile([], { holder: 'M' }) }),
+      doneRow({}, {}, { state: 'ready', file: ingFile([], { holder: 'B' }) }),
     ]
-    const { blocks, unlocked } = exportRows([doneRow({}), ...others], INCOME, WHOLE_PERIOD)
+    const { blocks, unlocked } = exportRows([doneRow({}), ...others], SHEET, WHOLE_PERIOD)
     expect(blocks.map(({ count }) => count)).toEqual([1, 0, 0, 0])
-    expect(unlocked).toEqual({ F: 2, M: 1 })
+    expect(unlocked).toEqual({ A: 2, B: 1 })
   })
 
   it('copies and counts only the period, first and last day included', () => {
@@ -104,8 +105,8 @@ describe('exportRows', () => {
       const date = Temporal.PlainDate.from(day)
       return [doneRow({ date }), doneRow({ date }, {}, { state: 'ready' })]
     })
-    const { blocks, unlocked } = exportRows(rows, INCOME, { from: Temporal.PlainDate.from('2026-02-01'), to: Temporal.PlainDate.from('2026-02-02') })
-    expect([blocks[0]?.count, unlocked.F]).toEqual([2, 2])
+    const { blocks, unlocked } = exportRows(rows, SHEET, { from: Temporal.PlainDate.from('2026-02-01'), to: Temporal.PlainDate.from('2026-02-02') })
+    expect([blocks[0]?.count, unlocked.A]).toEqual([2, 2])
   })
 
   it('writes the amount of the part, not of the whole movement', () => {

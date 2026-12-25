@@ -1,7 +1,8 @@
 import { useId, type ReactNode } from 'react'
 import { formatDay, parseTypedDay } from '../../core/day.ts'
 import { SOURCE_LABELS, STATE_LABELS } from '../labels.ts'
-import { OWNERS } from '../../core/owner.ts'
+import { useLetters } from '../letters.ts'
+import { OWNERS, PEOPLE } from '../../core/owner.ts'
 import { fillPeriod, isInOrder, WHOLE_PERIOD, type Period } from '../../core/period.ts'
 import type { Row } from '../../core/row.ts'
 import { FIRST_VIEW, hasFilters, isChosen, NO_FILTERS, ROW_STATES, type Filters as ChosenFilters, type View } from '../../core/view.ts'
@@ -24,6 +25,7 @@ type Props = {
 
 /** Period and filters. Each filter says how many movements of the period it would show by itself. */
 export function Filters({ rows, view, chooseView, period, coverage, choosePeriod, announce }: Props) {
+  const letters = useLetters()
   const shown = fillPeriod(period, coverage)
   /** Changes one of the two days, or says why it cannot. */
   const chooseDay = (change: Partial<Period>) => {
@@ -67,14 +69,8 @@ export function Filters({ rows, view, chooseView, period, coverage, choosePeriod
       <Slice title="Status" isLast>
         {makeOptions('state', [['all', 'All'], ['unlocked', 'Not locked'], ...ROW_STATES.map((state) => [state, STATE_LABELS[state]] as const)])}
       </Slice>
-      <Slice title="Account of">
-        {makeOptions('holder', [
-          ['all', 'All'],
-          ['F', 'F'],
-          ['M', 'M'],
-        ])}
-      </Slice>
-      <Slice title="For">{makeOptions('owner', [['all', 'All'], ...OWNERS.map((owner) => [owner, owner] as const)])}</Slice>
+      <Slice title="Account of">{makeOptions('holder', [['all', 'All'], ...PEOPLE.map((person) => [person, letters[person]] as const)])}</Slice>
+      <Slice title="For">{makeOptions('owner', [['all', 'All'], ...OWNERS.map((owner) => [owner, letters[owner]] as const)])}</Slice>
       <Slice title="Source">
         {makeOptions('source', [
           ['all', 'All'],

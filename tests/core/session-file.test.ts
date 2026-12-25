@@ -4,28 +4,30 @@ import { parseJson } from '../../src/core/json.ts'
 import { readSession, writeSession } from '../../src/core/session-file.ts'
 import { listSessionRows } from '../../src/core/session-rows.ts'
 import { EMPTY_HISTORY, sessionReducer } from '../../src/core/session.ts'
+import { listLetters } from '../../src/core/settings.ts'
 import type { SavedSession } from '../../src/core/session-file.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
+import { SETTINGS } from '../support/session.ts'
 
-const RULE = { name: 'Bar', category: 'Breakfast', owner: '2', exclude: false, recognizedBy: [{ match: 'contains', text: 'bar' }] } as const
+const RULE = { name: 'Bar', category: 'Breakfast', owner: 'both', exclude: false, recognizedBy: [{ match: 'contains', text: 'bar' }] } as const
 
 const FILES = [
   ingFile([{}], { id: '1', balanceRows: [{ line: 1, kind: 'opening', amount: -5 }], unreadable: [{ line: 9, reason: 'why', text: 'a;b' }] }),
-  satispayFile([{ balanceAfter: 0, note: ' two\tspaces ' }], { id: '2', holder: 'M' }),
+  satispayFile([{ balanceAfter: 0, note: ' two\tspaces ' }], { id: '2', holder: 'B' }),
 ]
 
 const SESSION: SavedSession = {
   session: {
     files: FILES,
-    settings: { people: { F: ['Alice Black'], M: ['Billie White'] }, incomeCategories: { always: [], onlyPositive: [] }, categories: ['Bar'] },
+    settings: { ...SETTINGS, categories: ['Bar'] },
     names: [{ ...RULE, saved: [{ ...RULE, owner: null }] }],
     edits: {
-      '2:2': { name: null, category: 'Dinner', owner: 'F', note: '', exclusion: 'recover', lock: null },
+      '2:2': { name: null, category: 'Dinner', owner: 'A', note: '', exclusion: 'recover', lock: null },
       '2:2/2': { name: 'Other', category: null, owner: null, note: '', exclusion: null, lock: { reason: 'by-hand' } },
     },
     splits: { '2:2': [-20] },
   },
-  downloaded: [RULE],
+  downloaded: { settings: SETTINGS, rules: [RULE] },
   period: { from: Temporal.PlainDate.from('2026-01-31'), to: null },
 }
 
@@ -55,20 +57,43 @@ describe('readSession', () => {
     expect(sessionReducer(opened, { type: 'undo' }).session).toBe(EMPTY_HISTORY.session)
   })
 
-  it('opens a session of the version before, where some exclusions were not rules yet', () => {
-    const old = writeSession(SESSION).replace('"version":3', '"version":2').replace('"settings":{', '"settings":{"excludedTexts":["Turin"],').replace('"reason":"by-hand"', '"reason":"internal"')
-    const { session, downloaded } = readSession(parseJson(old))
-    expect(session.edits['2:2/2']?.lock).toEqual({ reason: 'by-default' })
-    expect(session.names.map(({ name, exclude, saved }) => [name, exclude, saved.length])).toEqual([
-      ['Bar', false, 1],
-      ['Excluded, turin', true, 1],
+  it('opens a session of the version before, with fixed letters and some exclusions that were not rules yet', () => {
+    const { version: _, session, downloaded, ...rest } = { version: 2, ...SESSION }
+    const people = { F: ['Alice Black'], M: ['Billie White'] }
+    const old = JSON.stringify({
+      version: 2,
+      ...session,
+      ...rest,
+      downloaded: downloaded.rules,
+      settings: { people, excludedTexts: ['Turin'], incomeCategories: SETTINGS.incomeCategories, categories: ['Bar'] },
+    })
+      .replaceAll('"holder":"A"', '"holder":"F"')
+      .replaceAll('"holder":"B"', '"holder":"M"')
+      .replaceAll('"owner":"both"', '"owner":"2"')
+      .replaceAll('"owner":"A"', '"owner":"F"')
+      .replace('"reason":"by-hand"', '"reason":"internal"')
+    const read = readSession(parseJson(old))
+    expect(read.session.files).toEqual(FILES)
+    expect(read.session.settings.people).toEqual({ A: { letter: 'F', name: '', accountNames: people.F }, B: { letter: 'M', name: '', accountNames: people.M } })
+    expect(read.session.edits['2:2']?.owner).toBe('A')
+    expect(read.session.edits['2:2/2']?.lock).toEqual({ reason: 'by-default' })
+    expect(read.session.names.map(({ name, owner, exclude, saved }) => [name, owner, exclude, saved.length])).toEqual([
+      ['Bar', 'both', false, 1],
+      ['Excluded, turin', null, true, 1],
     ])
-    expect(listSessionRows(session).map(({ id, state, answers }) => [id, state, answers.name])).toEqual([
+    expect(listSessionRows(read.session).map(({ id, state, answers }) => [id, state, answers.name])).toEqual([
       ['1:2', 'excluded', 'Excluded, turin'],
       ['2:2', 'ready', 'Bar'],
       ['2:2/2', 'excluded', 'Other'],
     ])
-    expect(downloaded).toEqual([RULE])
+    // The file of the user is still in the old format, so there is something to download
+    expect(read.downloaded).toEqual(EMPTY_HISTORY.downloaded)
+  })
+
+  it('opens an old session without settings, that has the letters all the same', () => {
+    const { settings: _, ...session } = EMPTY_HISTORY.session
+    const old = { version: 2, ...session, settings: null, downloaded: [], period: { from: null, to: null } }
+    expect(Object.values(listLetters(readSession(old).session.settings))).toEqual(['F', 'M', '2'])
   })
 
   it.each([
@@ -77,7 +102,7 @@ describe('readSession', () => {
     ['"2026-02-01"', '"2026-02-01T10:00"', 'files[0].movements[0].date'],
     ['"amount":-120', '"amount":-1.5', 'files[0].movements[0].amount'],
     ['"amount":-120', '"amount":"-120"', 'files[0].movements[0].amount'],
-    ['"holder":"M"', '"holder":"X"', 'files[1].holder'],
+    ['"holder":"B"', '"holder":"X"', 'files[1].holder'],
     ['"source":"ing"', '"source":"other"', 'files[0].source'],
     ['"id":"2"', '"id":"1"', 'ids'],
     ['"line":9', '"line":2', 'files[0] has the same line twice'],
@@ -86,7 +111,7 @@ describe('readSession', () => {
     ['"amount":-120', '"amount":-1e300', 'files[0].movements[0].amount'],
     ['"name":"Bar Turin"', '"name":5', 'files[0].movements[0].name'],
     ['"kind":"opening"', '"kind":"first"', 'balanceRows[0].kind'],
-    ['"owner":"F"', '"owner":"both"', 'edits.2:2.owner'],
+    ['"owner":"A"', '"owner":"2"', 'edits.2:2.owner'],
     ['"exclusion":"recover"', '"exclusion":true', 'edits.2:2.exclusion'],
     ['"2:2":{', '"2:7":{', 'edits.2:7'],
     ['"2:2/2"', '"2:2/3"', 'edits.2:2/3'],

@@ -6,14 +6,14 @@ import { useDarkTheme } from './theme.ts'
 type Props = {
   /** Goes to the files. Missing when they are already on the page. */
   onFiles: (() => void) | undefined
-  /** Some saved names are not in the downloaded file yet. */
-  hasUnsavedRules: boolean
+  /** Some settings or saved names are not in the downloaded file yet. */
+  hasUnsavedConfig: boolean
   canUndo: boolean
   onUndo: () => void
 }
 
 /** Name of the app, files, undo and theme. */
-export function Header({ onFiles, hasUnsavedRules, canUndo, onUndo }: Props) {
+export function Header({ onFiles, hasUnsavedConfig, canUndo, onUndo }: Props) {
   const [isDark, setDark] = useDarkTheme()
   return (
     <header className={styles.header}>
@@ -24,8 +24,8 @@ export function Header({ onFiles, hasUnsavedRules, canUndo, onUndo }: Props) {
         <IconButton
           icon="files"
           iconSize={22}
-          label={hasUnsavedRules ? 'Files, settings and rules. Some saved names are not downloaded' : 'Files, settings and rules'}
-          hasDot={hasUnsavedRules}
+          label={hasUnsavedConfig ? 'Files, settings and rules. Some changes are not downloaded' : 'Files, settings and rules'}
+          hasDot={hasUnsavedConfig}
           onClick={onFiles}
         />
       )}

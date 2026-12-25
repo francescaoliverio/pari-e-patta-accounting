@@ -11,6 +11,7 @@ import { IconButton } from '../controls/IconButton.tsx'
 import { MainButton } from '../controls/MainButton.tsx'
 import { CategoryOptions, OwnerOptions } from '../controls/Options.tsx'
 import { showAmount, showCount, type Message } from '../labels.ts'
+import { useLetters } from '../letters.ts'
 import styles from './BottomBar.module.css'
 import { describeLocked } from './useClipboard.ts'
 import type { MovementActions } from './useMovementActions.ts'
@@ -33,6 +34,7 @@ export function SelectionBar({ picked, session, search, categories, actions, mes
   const [firstNumber] = useState(message.number)
   const free = picked.filter(({ isLocked }) => !isLocked)
   const shared = findSharedAnswers(picked)
+  const letters = useLetters()
 
   /** Applies an action to some of the movements, or says why it cannot. */
   const apply = (action: SessionAction & { ids: readonly string[] }, done: string, otherwise: string) => {
@@ -67,7 +69,10 @@ export function SelectionBar({ picked, session, search, categories, actions, mes
           aria-label="For, for the selected movements"
           value={shared.owner ?? ''}
           onKeyDown={openWithKeys}
-          onChange={({ currentTarget: { value } }) => edit({ owner: OWNERS.find((owner) => owner === value) ?? null }, value ? `now for ${value}` : 'without a “For” of their own')}
+          onChange={({ currentTarget: { value } }) => {
+            const owner = OWNERS.find((candidate) => candidate === value) ?? null
+            edit({ owner }, owner ? `now for ${letters[owner]}` : 'without a “For” of their own')
+          }}
         >
           <OwnerOptions empty={shared.owner === undefined ? 'For several' : 'For'} />
         </select>

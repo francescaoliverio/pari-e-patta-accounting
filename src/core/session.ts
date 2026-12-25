@@ -1,13 +1,14 @@
+import type { Config, LoadedConfig } from './config-file.ts'
 import { addFile } from './session-import.ts'
 import type { SourceFile } from './movement.ts'
-import { findSavedState, listSavedRules, type Default, type NameEntry, type NameRule, type Recognition } from './names.ts'
+import { findSavedState, listSavedRules, type Default, type NameEntry, type Recognition } from './names.ts'
 import type { Owner } from './owner.ts'
 import { WHOLE_PERIOD, type Period } from './period.ts'
 import { addRecommended } from './recommended.ts'
 import type { Row } from './row.ts'
 import { editRows, lockRows, splitMovement, unlockRows } from './session-edits.ts'
 import { addExclusions, addText, loadRules, nameRows, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
-import type { Settings } from './settings.ts'
+import { EMPTY_SETTINGS, isSameSettings, type Settings } from './settings.ts'
 import type { Splits } from './splits.ts'
 
 /** What the user decided about a movement. `null` means no decision: the defaults and the automatic exclusions apply. */
@@ -25,7 +26,7 @@ export type Edit = {
 /** Everything the user loaded and decided. Status, groups and totals are worked out from this and never saved. */
 export type Session = {
   files: readonly SourceFile[]
-  settings: Settings | null
+  settings: Settings
   names: readonly NameEntry[]
   /** Decisions by id of the movement or of its part. */
   edits: Readonly<Record<string, Edit>>
@@ -39,16 +40,15 @@ type PastSession = { session: Session } & Partial<Pick<SessionHistory, 'download
 export type SessionHistory = {
   session: Session
   past: readonly PastSession[]
-  /** What is in the last rules file that was loaded or downloaded. */
-  downloaded: readonly NameRule[]
+  /** What is in the last file with settings and rules that was loaded or downloaded. */
+  downloaded: Config
   period: Period
 }
 
 /** Changes that undo can take back. Each one is a single step, whatever the number of movements. */
 type SessionChange =
   | { type: 'import'; file: Omit<SourceFile, 'id'> }
-  /** Old settings also have texts to exclude, that now are rules. */
-  | { type: 'loadSettings'; settings: Settings; exclusions: readonly NameRule[] }
+  | { type: 'loadConfig'; config: LoadedConfig }
   /** Changes the given decisions of one or many movements, and keeps the others. Locked ones are left as they are. */
   | { type: 'edit'; ids: readonly string[]; changes: Partial<Omit<Edit, 'lock'>> }
   | { type: 'lock'; ids: readonly string[] }
@@ -59,7 +59,6 @@ type SessionChange =
 
 /** Changes of names, texts, defaults and saved rules. */
 type NameChange =
-  | { type: 'loadRules'; rules: readonly NameRule[] }
   | { type: 'addRecommended' }
   | { type: 'renameGroup'; from: string; to: string }
   /** Names some movements. With a text, also all the others that have it, now and in the next files. */
@@ -75,14 +74,14 @@ export type SessionAction =
   | { type: 'open'; saved: Omit<SessionHistory, 'past'> }
   | { type: 'undo' }
   | { type: 'setPeriod'; period: Period }
-  /** The saved rules are now in a file of the user. */
-  | { type: 'rulesDownloaded' }
+  /** Settings and saved rules are now in a file of the user. */
+  | { type: 'configDownloaded' }
   /** Starts again, with the settings and the saved names or with nothing. Neither can be undone. */
   | { type: 'clear'; keep: 'settings' | 'nothing' }
 
-const EMPTY_SESSION: Session = { files: [], settings: null, names: [], edits: {}, splits: {} }
+const EMPTY_SESSION: Session = { files: [], settings: EMPTY_SETTINGS, names: [], edits: {}, splits: {} }
 
-export const EMPTY_HISTORY: SessionHistory = { session: EMPTY_SESSION, past: [], downloaded: [], period: WHOLE_PERIOD }
+export const EMPTY_HISTORY: SessionHistory = { session: EMPTY_SESSION, past: [], downloaded: { settings: EMPTY_SETTINGS, rules: [] }, period: WHOLE_PERIOD }
 
 /**
  * Applies an action. The previous session is never changed, so undo only has to go back to it.
@@ -93,13 +92,42 @@ export function sessionReducer(history: SessionHistory, action: SessionAction): 
   const { session, past, downloaded: previous, period } = history
   if (action.type === 'open') return { ...action.saved, past: [...past, { session, downloaded: previous, period }] }
   if (action.type === 'setPeriod') return { ...history, period: action.period }
-  if (action.type === 'rulesDownloaded') return { ...history, downloaded: listSavedRules(session.names) }
+  if (action.type === 'configDownloaded') return { ...history, downloaded: takeConfig(session) }
   if (action.type === 'clear') return action.keep === 'nothing' ? EMPTY_HISTORY : { ...EMPTY_HISTORY, session: keepSettings(session), downloaded: history.downloaded }
   if (action.type === 'undo') return undo(history)
   const next = changeSession(session, action)
-  const downloaded = action.type === 'loadRules' ? action.rules : previous
+  const downloaded = action.type === 'loadConfig' ? findDownloaded(action.config, previous) : previous
   if (next === session) return downloaded === previous ? history : { ...history, downloaded }
   return { ...history, session: next, past: [...past, { session }], downloaded }
+}
+
+/**
+ * Takes from a session what goes in the file with settings and rules.
+ * @param session - Current session.
+ */
+export function takeConfig(session: Session): Config {
+  return { settings: session.settings, rules: listSavedRules(session.names) }
+}
+
+/**
+ * Finds what is in a file of the user after loading one. The old files are two, and the new one still has to be downloaded.
+ * @param config - File that was loaded.
+ * @param previous - What was in a file before.
+ */
+function findDownloaded(config: LoadedConfig, previous: Config): Config {
+  const { settings, rules, isOld } = config
+  return isOld || !settings ? previous : { settings, rules }
+}
+
+/**
+ * Uses the settings of a file, and adds its rules.
+ * @param session - Current session.
+ * @param config - File that was loaded.
+ */
+function loadConfig(session: Session, config: LoadedConfig): Session {
+  const { settings, rules, exclusions } = config
+  const next = settings && !isSameSettings(settings, session.settings) ? { ...session, settings } : session
+  return addExclusions(loadRules(next, rules), exclusions)
 }
 
 /**
@@ -118,7 +146,7 @@ function undo(history: SessionHistory): SessionHistory {
  */
 function changeSession(session: Session, action: SessionChange): Session {
   if (action.type === 'import') return addFile(session, action.file)
-  if (action.type === 'loadSettings') return addExclusions({ ...session, settings: action.settings }, action.exclusions)
+  if (action.type === 'loadConfig') return loadConfig(session, action.config)
   if (action.type === 'edit') return editRows(session, action.ids, action.changes)
   if (action.type === 'lock') return lockRows(session, action.ids)
   if (action.type === 'unlock') return unlockRows(session, action.ids)
@@ -132,7 +160,6 @@ function changeSession(session: Session, action: SessionChange): Session {
  * @param action - A change that can be undone.
  */
 function changeNames(session: Session, action: NameChange): Session {
-  if (action.type === 'loadRules') return loadRules(session, action.rules)
   if (action.type === 'addRecommended') return addRecommended(session)
   if (action.type === 'renameGroup') return renameGroup(session, action.from, action.to)
   if (action.type === 'nameRows') return nameRows(session, action.ids, action.name, action.text)

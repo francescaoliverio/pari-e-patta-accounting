@@ -21,7 +21,7 @@ describe('addRecommended', () => {
     ['Cashback', 'Satispay cashback'],
     ['Punti', 'Satispay cashback'],
   ])('excludes the Satispay type %s, also with the name of a known shop', (type, name) => {
-    const before = startWith([satispayFile([{ type }])], [nameRule('Bar', 'bar turin', { category: 'Bar', owner: '2' })])
+    const before = startWith([satispayFile([{ type }])], [nameRule('Bar', 'bar turin', { category: 'Bar', owner: 'both' })])
     // Before, it waits for the user: it never becomes an expense by itself
     expect(listSessionRows(before.session)[0]).toMatchObject({ state: 'review', reason: null })
     expect(show(run(before, { type: 'addRecommended' }))).toEqual([[name, 'by-default']])
@@ -44,12 +44,12 @@ describe('addRecommended', () => {
 
   it('keeps what the user decided about a text or a name, and adds nothing twice', () => {
     const mine = nameRule('Piggy bank', 'x', { recognizedBy: [{ match: 'exact', in: 'type', text: 'deposito risparmi' }] })
-    const investments = nameRule('Satispay investments', 'books', { category: 'Extra', owner: '2' })
+    const investments = nameRule('Satispay investments', 'books', { category: 'Extra', owner: 'both' })
     const history = run(startWith([satispayFile([{ type: 'Deposito Risparmi' }])], [mine, investments]), { type: 'addRecommended' })
     expect(show(history)).toEqual([['Piggy bank', null]])
     const saved = listSavedRules(history.session.names)
     expect(saved.find(({ name }) => name === 'Satispay savings')?.recognizedBy).toEqual([{ match: 'exact', in: 'type', text: 'prelievo risparmi' }])
-    expect(saved.find(({ name }) => name === 'Satispay investments')).toMatchObject({ category: 'Extra', owner: '2', exclude: false })
+    expect(saved.find(({ name }) => name === 'Satispay investments')).toMatchObject({ category: 'Extra', owner: 'both', exclude: false })
     expect(run(history, { type: 'addRecommended' })).toBe(history)
     expect(run(history, { type: 'undo' }).session.names).toHaveLength(2)
   })

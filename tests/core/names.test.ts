@@ -4,7 +4,7 @@ import { areSameRules, findDifferences, createNameFinder, findSavedState, isReco
 const RULE: NameRule = {
   name: 'Bar Turin',
   category: 'Bar',
-  owner: '2',
+  owner: 'both',
   exclude: false,
   recognizedBy: [
     { match: 'exact', text: 'bar turin' },
@@ -108,7 +108,7 @@ describe('findSavedState', () => {
   it.each([
     { name: 'Bar turin' },
     { category: null },
-    { owner: 'F' as const },
+    { owner: 'A' as const },
     { exclude: true },
     { recognizedBy: [] },
     {
@@ -131,6 +131,6 @@ describe('findDifferences', () => {
       { ...RULE, name: 'Rent' },
     ]
     expect(findDifferences([RULE, market], [market, RULE]).size).toBe(0)
-    expect(findDifferences([{ ...RULE, owner: 'F' }, market], [RULE, rent]).size).toBe(3)
+    expect(findDifferences([{ ...RULE, owner: 'A' }, market], [RULE, rent]).size).toBe(3)
   })
 })

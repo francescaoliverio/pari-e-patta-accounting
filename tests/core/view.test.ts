@@ -16,9 +16,9 @@ const START = startWith(
       { name: 'Bar Sunny', date: day('2026-12-01'), amount: -100 },
       { name: 'Emporium 2', date: day('2026-12-02'), amount: -500 },
     ]),
-    satispayFile([{ name: 'Alice Black', date: day('2026-12-04'), amount: 900, note: 'Pizza  on Friday' }], { holder: 'M' }),
+    satispayFile([{ name: 'Alice Black', date: day('2026-12-04'), amount: 900, note: 'Pizza  on Friday' }], { holder: 'B' }),
   ],
-  [nameRule('Emporium', 'emporium', { category: 'Groceries', owner: '2' }), nameRule('Bar Sunny', 'bar', { exclude: true })],
+  [nameRule('Emporium', 'emporium', { category: 'Groceries', owner: 'both' }), nameRule('Bar Sunny', 'bar', { exclude: true })],
 )
 
 /** Shows the groups with their movements, in one text for each. The places are the ones before the actions. */
@@ -39,17 +39,17 @@ describe('movements on the page', () => {
   it('can be grouped by the other values, first what needs an answer and last what is excluded', () => {
     expect(show({ groupBy: 'state' })).toEqual(['review: 2:2', 'ready: 1:4 1:2', 'excluded: 1:3'])
     expect(show({ groupBy: 'category' })).toEqual(['null: 2:2', 'Groceries: 1:4 1:2', 'excluded: 1:3'])
-    expect(show({ groupBy: 'owner' })).toEqual(['null: 2:2', '2: 1:4 1:2', 'excluded: 1:3'])
-    expect(show({ groupBy: 'holder' })).toEqual(['F: 1:3 1:4 1:2', 'M: 2:2'])
+    expect(show({ groupBy: 'owner' })).toEqual(['null: 2:2', 'both: 1:4 1:2', 'excluded: 1:3'])
+    expect(show({ groupBy: 'holder' })).toEqual(['A: 1:3 1:4 1:2', 'B: 2:2'])
   })
 
   it.each<[Partial<View>, string]>([
     [{ state: 'ready' }, '1:4 1:2'],
     [{ state: 'excluded' }, '1:3'],
-    [{ holder: 'M' }, '2:2'],
+    [{ holder: 'B' }, '2:2'],
     [{ source: 'ing' }, '1:3 1:4 1:2'],
-    [{ owner: '2' }, '1:4 1:2'],
-    [{ owner: 'F' }, ''],
+    [{ owner: 'both' }, '1:4 1:2'],
+    [{ owner: 'A' }, ''],
     [{ search: ' EMP' }, '1:4 1:2'],
     [{ search: 'pizza on' }, '2:2'],
     [{ search: 'emporium 2' }, '1:4'],
@@ -66,7 +66,7 @@ describe('movements on the page', () => {
     const lock: SessionAction = { type: 'lock', ids: ['1:4'] }
     expect(show({ state: 'unlocked' }, START, [lock])).toEqual(show({ state: 'unlocked' }))
     expect(show({ state: 'unlocked' }, run(START, lock))).toEqual(['Bar Sunny: 1:3', 'Emporium: 1:2', 'Alice Black: 2:2'])
-    const edit: SessionAction = { type: 'edit', ids: ['1:4'], changes: { category: 'Other', owner: 'F', name: 'Other' } }
+    const edit: SessionAction = { type: 'edit', ids: ['1:4'], changes: { category: 'Other', owner: 'A', name: 'Other' } }
     expect(show({ groupBy: 'category', sortBy: 'owner' }, START, [edit])).toEqual(show({ groupBy: 'category', sortBy: 'owner' }))
     expect(show({ search: 'emporium', groupBy: 'none' }, START, [edit])).toEqual(['null: 1:4 1:2'])
   })
@@ -94,9 +94,9 @@ describe('listRange', () => {
 it('shows an excluded movement for nobody, also if it has an answer', () => {
   const [first] = listSessionRows(START.session).filter(({ state }) => state !== 'excluded')
   const id = first?.id ?? ''
-  const after = run(START, { type: 'edit', ids: [id], changes: { owner: 'F' } })
-  expect(show({ owner: 'F' }, after).join(' ')).toContain(id)
-  expect(show({ owner: 'F' }, run(after, { type: 'edit', ids: [id], changes: { exclusion: 'exclude' } })).join(' ')).not.toContain(id)
+  const after = run(START, { type: 'edit', ids: [id], changes: { owner: 'A' } })
+  expect(show({ owner: 'A' }, after).join(' ')).toContain(id)
+  expect(show({ owner: 'A' }, run(after, { type: 'edit', ids: [id], changes: { exclusion: 'exclude' } })).join(' ')).not.toContain(id)
 })
 
 it('finds a movement by the note of the user', () => {
@@ -108,7 +108,7 @@ it('finds a movement by the note of the user', () => {
 it('knows when some filters or days are chosen, whatever the search, the groups and the order', () => {
   const other: View = { ...FIRST_VIEW, search: 'bar', groupBy: 'state', sortBy: 'amount' }
   expect(hasFilters(other, WHOLE_PERIOD)).toBe(false)
-  const chosen: Partial<View>[] = [{ state: 'review' }, { holder: 'F' }, { owner: '2' }, { source: 'ing' }]
+  const chosen: Partial<View>[] = [{ state: 'review' }, { holder: 'A' }, { owner: 'both' }, { source: 'ing' }]
   for (const changes of chosen) {
     const view: View = { ...other, ...changes }
     expect(hasFilters(view, WHOLE_PERIOD)).toBe(true)

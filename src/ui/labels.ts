@@ -1,6 +1,7 @@
 import { formatDay } from '../core/day.ts'
 import type { ExclusionReason } from '../core/exclusions.ts'
 import type { Source } from '../core/movement.ts'
+import { OWNERS, type Letters } from '../core/owner.ts'
 import type { SaveState } from './session-store.ts'
 import type { Row, RowState } from '../core/row.ts'
 import type { Group, View } from '../core/view.ts'
@@ -73,12 +74,23 @@ const NO_VALUE_LABELS: Partial<Record<View['groupBy'], string>> = { none: 'All m
  * Writes the heading of a group.
  * @param group - Movements that are together.
  * @param groupBy - What they have in common.
+ * @param letters - What stands for each person.
  */
-export function describeGroup(group: Group, groupBy: View['groupBy']): string {
+export function describeGroup(group: Group, groupBy: View['groupBy'], letters: Letters): string {
   const { value, isExcluded } = group
   if (isExcluded) return 'Excluded'
   if (value === null) return NO_VALUE_LABELS[groupBy] ?? ''
   if (groupBy === 'state') return Object.entries(STATE_LABELS).find(([state]) => state === value)?.[1] ?? ''
-  if (groupBy === 'holder') return `Account of ${value}`
-  return groupBy === 'owner' ? `For ${value}` : value
+  if (groupBy === 'holder') return `Account of ${findLetter(value, letters)}`
+  return groupBy === 'owner' ? `For ${findLetter(value, letters)}` : value
+}
+
+/**
+ * Finds what stands for a person, or for both.
+ * @param value - One of the values of "For".
+ * @param letters - What stands for each person.
+ */
+function findLetter(value: string, letters: Letters): string {
+  const owner = OWNERS.find((candidate) => candidate === value)
+  return owner ? letters[owner] : value
 }

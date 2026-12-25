@@ -1,21 +1,26 @@
+import type { Config } from './config-file.ts'
 import { EXCLUSION_REASONS, type ExclusionReason } from './exclusions.ts'
 import { FileError } from './file-error.ts'
 import { readAll, readChoice, readList, readObject, readOptional, readText } from './json.ts'
 import { listRows, type BalanceRow, type Movement, type SourceFile, type UnreadableRow } from './movement.ts'
-import { readRule } from './names-file.ts'
+import { readRule, type OwnerReader } from './names-file.ts'
 import type { NameEntry } from './names.ts'
-import { readOwner } from './owner.ts'
+import { createOwnerReader, type Letters } from './owner.ts'
 import { addExclusions } from './session-names.ts'
 import type { Edit, Session, SessionHistory } from './session.ts'
-import { readOldExclusions, readSettings } from './settings.ts'
+import { EMPTY_SETTINGS, readOldExclusions, readOldSettings, readSettings, writeSettings, type Settings } from './settings.ts'
 import { canSplit, partId, type Splits } from './splits.ts'
 import { normalizeText } from './text.ts'
 
 /** Goes up when the format changes in a way that the previous code cannot read. */
 const VERSION = 3
 
-/** Before, some exclusions were in the code or in the settings. Now they come from rules. */
+/** Before, the people were always F and M, and some exclusions were not rules. */
 const OLD_VERSION = 2
+
+/** Inside the app the people have no letters, so a change of the settings does not touch the rest. */
+const LETTERS: Letters = { A: 'A', B: 'B', both: 'both' }
+const OLD_LETTERS: Letters = { A: 'F', B: 'M', both: '2' }
 
 /** What is saved: everything except the steps to undo. */
 export type SavedSession = Omit<SessionHistory, 'past'>
@@ -26,7 +31,13 @@ export type SavedSession = Omit<SessionHistory, 'past'>
  */
 export function writeSession(history: SavedSession): string {
   const { session, downloaded, period } = history
-  return JSON.stringify({ version: VERSION, ...session, downloaded, period })
+  return JSON.stringify({
+    version: VERSION,
+    ...session,
+    settings: writeSettings(session.settings),
+    downloaded: { settings: writeSettings(downloaded.settings), rules: downloaded.rules },
+    period,
+  })
 }
 
 /**
@@ -37,30 +48,60 @@ export function readSession(value: unknown): SavedSession {
   const content = readObject(value, 'The session file')
   const isOld = content['version'] === OLD_VERSION
   if (content['version'] !== VERSION && !isOld) throw new FileError('This is not a session saved by this version of the app')
-  const files = readList(content['files'], 'files', readFile)
+  const letters = isOld ? OLD_LETTERS : LETTERS
+  const readOwner = createOwnerReader(letters)
+  const files = readList(content['files'], 'files', (item, path) => readFile(item, path, letters))
   if (files.some(({ id }, index) => id !== String(index + 1))) throw new FileError('files should have the ids 1, 2, 3 and so on')
   const splits = readSplits(content['splits'], files)
   const period = readObject(content['period'], 'period')
   const session: Session = {
     files,
-    settings: content['settings'] === null ? null : readSettings(content['settings']),
-    names: readNamesInUse(content['names']),
-    edits: readEdits(content['edits'], files, splits),
+    settings: isOld ? readSettingsOfOldSession(content['settings']) : readSettings(content['settings'], null),
+    names: readNamesInUse(content['names'], readOwner),
+    edits: readEdits(content['edits'], files, splits, readOwner),
     splits,
   }
   return {
     session: isOld && content['settings'] !== null ? addExclusions(session, readOldExclusions(content['settings'])) : session,
-    downloaded: readList(content['downloaded'], 'downloaded', readRule),
+    downloaded: readDownloaded(content['downloaded'], isOld),
     period: { from: readOptional(period['from'], 'period.from', readDay), to: readOptional(period['to'], 'period.to', readDay) },
+  }
+}
+
+/**
+ * Checks the settings of a session saved before, that could be without them. Its people are always F and M.
+ * @param value - Settings, or `null`.
+ */
+function readSettingsOfOldSession(value: unknown): Settings {
+  const { people } = EMPTY_SETTINGS
+  const settings = { ...EMPTY_SETTINGS, people: { A: { ...people.A, letter: OLD_LETTERS.A }, B: { ...people.B, letter: OLD_LETTERS.B } } }
+  return value === null ? settings : readOldSettings(value, settings)
+}
+
+/**
+ * Checks what is in the last file of the user. Before, there were two files, so the new one still has to be downloaded.
+ * @param value - Settings and rules, or only the rules in a session saved before.
+ * @param isOld - The session was saved before.
+ */
+function readDownloaded(value: unknown, isOld: boolean): Config {
+  if (isOld) return { settings: EMPTY_SETTINGS, rules: [] }
+  const downloaded = readObject(value, 'downloaded')
+  const readOwner = createOwnerReader(LETTERS)
+  return {
+    settings: readSettings(downloaded['settings'], null),
+    rules: readList(downloaded['rules'], 'downloaded.rules', (rule, path) => readRule(rule, path, readOwner)),
   }
 }
 
 /**
  * Checks the names in use. The same name twice would make two groups of one.
  * @param value - List of names.
+ * @param readOwner - Checks a value of "For".
  */
-function readNamesInUse(value: unknown): NameEntry[] {
-  const names = readList(value, 'names', (item, path) => ({ ...readRule(item, path), saved: readList(readObject(item, path)['saved'], `${path}.saved`, readRule) }))
+function readNamesInUse(value: unknown, readOwner: OwnerReader): NameEntry[] {
+  /** Checks a rule. */
+  const read = (rule: unknown, path: string) => readRule(rule, path, readOwner)
+  const names = readList(value, 'names', (item, path) => ({ ...read(item, path), saved: readList(readObject(item, path)['saved'], `${path}.saved`, read) }))
   if (new Set(names.map(({ name }) => normalizeText(name))).size < names.length) throw new FileError('names has the same name twice')
   return names
 }
@@ -86,13 +127,14 @@ function readSplits(value: unknown, files: readonly SourceFile[]): Splits {
  * @param value - Decisions by id of the movement or of its part.
  * @param files - Files that are already checked.
  * @param splits - Movements in parts.
+ * @param readOwner - Checks a value of "For".
  */
-function readEdits(value: unknown, files: readonly SourceFile[], splits: Splits): Record<string, Edit> {
+function readEdits(value: unknown, files: readonly SourceFile[], splits: Splits, readOwner: OwnerReader): Record<string, Edit> {
   const ids = new Set(listRows(files).flatMap(({ id }) => [id, ...(splits[id] ?? []).map((_, index) => partId(id, index + 2))]))
   return Object.fromEntries(
     readAll(Object.entries(readObject(value, 'edits')), (edit, id) => {
       if (!ids.has(id)) throw new FileError(`edits.${id} is about a movement that does not exist`)
-      return [id, readEdit(edit, `edits.${id}`)]
+      return [id, readEdit(edit, `edits.${id}`, readOwner)]
     }),
   )
 }
@@ -101,8 +143,9 @@ function readEdits(value: unknown, files: readonly SourceFile[], splits: Splits)
  * Checks an imported file.
  * @param value - Item of the list.
  * @param path - Where it is in the session, for the error.
+ * @param letters - What stands for each person.
  */
-function readFile(value: unknown, path: string): SourceFile {
+function readFile(value: unknown, path: string, letters: Letters): SourceFile {
   const file = readObject(value, path)
   const movements = readList(file['movements'], `${path}.movements`, readMovement)
   const balanceRows = readList(file['balanceRows'], `${path}.balanceRows`, readBalanceRow)
@@ -115,7 +158,7 @@ function readFile(value: unknown, path: string): SourceFile {
   return {
     id: readText(file['id'], `${path}.id`),
     name: readString(file['name'], `${path}.name`),
-    holder: readChoice(file['holder'], `${path}.holder`, ['F', 'M']),
+    holder: readChoice(file['holder'], `${path}.holder`, [letters.A, letters.B]) === letters.A ? 'A' : 'B',
     source,
     movements,
     balanceRows,
@@ -171,8 +214,9 @@ function readUnreadableRow(value: unknown, path: string): UnreadableRow {
  * Checks the decisions about a movement.
  * @param value - Decisions.
  * @param path - Where they are in the session, for the error.
+ * @param readOwner - Checks a value of "For".
  */
-function readEdit(value: unknown, path: string): Edit {
+function readEdit(value: unknown, path: string, readOwner: OwnerReader): Edit {
   const edit = readObject(value, path)
   return {
     name: readOptional(edit['name'], `${path}.name`, readText),

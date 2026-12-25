@@ -22,8 +22,8 @@ describe('findDuplicates', () => {
   })
 
   it('keeps the same row in the accounts of two people', () => {
-    expect(findDuplicates(listRows([ingFile([{}], { id: '1', holder: 'F' }), ingFile([{}], { id: '2', holder: 'M' })])).size).toBe(0)
-    expect(findDuplicates(listRows([satispayFile([{}], { id: '1', holder: 'F' }), satispayFile([{}], { id: '2', holder: 'M' })])).size).toBe(0)
+    expect(findDuplicates(listRows([ingFile([{}], { id: '1', holder: 'A' }), ingFile([{}], { id: '2', holder: 'B' })])).size).toBe(0)
+    expect(findDuplicates(listRows([satispayFile([{}], { id: '1', holder: 'A' }), satispayFile([{}], { id: '2', holder: 'B' })])).size).toBe(0)
   })
 
   it('recognizes Satispay rows by id, whatever else is in them', () => {
@@ -55,12 +55,12 @@ describe('findDuplicates', () => {
 
   it('finds every row of a file imported twice, and only the shared ones of overlapping files', () => {
     const movements = inventMovements(createRandom(1), 1000)
-    expect(findDuplicates(listRows([importIng(movements, '1', 'F'), importIng(movements, '2', 'F')])).size).toBe(1000)
+    expect(findDuplicates(listRows([importIng(movements, '1', 'A'), importIng(movements, '2', 'A')])).size).toBe(1000)
     // Files are exported by whole days, so the cut is where the day changes
     const older = movements.filter(({ day }) => day.toString() <= '2026-08-01')
     const newer = movements.filter(({ day }) => day.toString() > '2026-05-01')
     expect(older.length + newer.length).toBeGreaterThan(1000)
-    const files = [importIng(older, '1', 'F'), importIng(newer, '2', 'F')]
+    const files = [importIng(older, '1', 'A'), importIng(newer, '2', 'A')]
     expect(listRows(files).length - findDuplicates(listRows(files)).size).toBe(1000)
   })
 })
@@ -68,7 +68,7 @@ describe('findDuplicates', () => {
 describe('findSharedFiles', () => {
   it('finds the same export imported for both people, also when one is longer', () => {
     const movements = inventMovements(createRandom(2), 100)
-    const files = [importIng(movements, '1', 'F'), importSatispay(movements, '2', 'F'), importIng(movements.slice(0, 40), '3', 'M'), importSatispay(movements, '4', 'M')]
+    const files = [importIng(movements, '1', 'A'), importSatispay(movements, '2', 'A'), importIng(movements.slice(0, 40), '3', 'B'), importSatispay(movements, '4', 'B')]
     expect(findSharedFiles(files).map((pair) => pair.map(({ id }) => id))).toEqual([
       ['1', '3'],
       ['2', '4'],
@@ -78,7 +78,7 @@ describe('findSharedFiles', () => {
   it('says nothing about the files of one person, empty files, or people with a few equal rows', () => {
     const [mine, other] = [{ description: 'mine' }, { description: 'other' }]
     expect(findSharedFiles([ingFile([{}]), ingFile([{}], { id: '2' })])).toEqual([])
-    expect(findSharedFiles([ingFile([]), ingFile([], { id: '2', holder: 'M' })])).toEqual([])
-    expect(findSharedFiles([ingFile([{}, mine]), ingFile([{}, other], { id: '2', holder: 'M' })])).toEqual([])
+    expect(findSharedFiles([ingFile([]), ingFile([], { id: '2', holder: 'B' })])).toEqual([])
+    expect(findSharedFiles([ingFile([{}, mine]), ingFile([{}, other], { id: '2', holder: 'B' })])).toEqual([])
   })
 })

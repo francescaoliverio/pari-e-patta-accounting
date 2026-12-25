@@ -6,8 +6,8 @@ import type { Session } from './session.ts'
  */
 export function listCategories(session: Session): string[] {
   const { settings, names, edits } = session
-  const listed = settings?.categories ?? []
-  const income = settings ? [...settings.incomeCategories.always, ...settings.incomeCategories.onlyPositive] : []
+  const { categories: listed, incomeCategories } = settings
+  const income = [...incomeCategories.always, ...incomeCategories.onlyPositive]
   const used = [...names, ...Object.values(edits)].map(({ category }) => category ?? '')
   return [...listed, ...findOthers([...income, ...used], listed)]
 }
@@ -17,12 +17,10 @@ export function listCategories(session: Session): string[] {
  * @param session - Current session.
  */
 export function findUnlistedCategories(session: Session): string[] {
-  const listed = session.settings?.categories ?? []
-  if (listed.length === 0) return []
-  return findOthers(
-    session.names.map(({ category }) => category ?? ''),
-    listed,
-  )
+  const { categories: listed, incomeCategories } = session.settings
+  const income = [...incomeCategories.always, ...incomeCategories.onlyPositive]
+  if (listed.length === 0 && income.length === 0) return []
+  return findOthers([...income, ...session.names.map(({ category }) => category ?? '')], listed)
 }
 
 /**

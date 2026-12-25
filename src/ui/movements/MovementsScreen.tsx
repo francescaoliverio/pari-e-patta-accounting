@@ -8,6 +8,7 @@ import { isSameText } from '../../core/text.ts'
 import { arrangeRows } from '../../core/view.ts'
 import { MainButton } from '../controls/MainButton.tsx'
 import { describeGroup, type Message } from '../labels.ts'
+import { useLetters } from '../letters.ts'
 import { BalanceChecks } from './BalanceChecks.tsx'
 import barStyles from './BottomBar.module.css'
 import { CopyBar } from './CopyBar.tsx'
@@ -36,6 +37,7 @@ type Props = {
 /** Screen to check the movements one by one, change them and copy them. */
 export function MovementsScreen({ history, rows, dispatch, announce, message, onFiles }: Props) {
   const { session, period } = history
+  const letters = useLetters()
   const { view, places, chooseView } = useView(rows, session.files)
   const groups = useMemo(() => arrangeRows(rows, view, period, places), [rows, view, period, places])
   const shownIds = useMemo(() => groups.flatMap((group) => group.rows.map(({ id }) => id)), [groups])
@@ -93,7 +95,7 @@ export function MovementsScreen({ history, rows, dispatch, announce, message, on
             <GroupSection
               key={group.id}
               group={group}
-              label={describeGroup(group, groupBy)}
+              label={describeGroup(group, groupBy, letters)}
               isByName={groupBy === 'name'}
               entry={groupBy === 'name' && group.value ? findEntry(session.names, group.value) : null}
               isOpen={isOpen(group, groupBy)}

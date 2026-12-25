@@ -49,7 +49,7 @@ describe('checkBalance', () => {
 
   it.each([1, 2, 3, 4, 5])('matches to the cent in generated files, with seed %i', (seed) => {
     const movements = inventMovements(createRandom(seed), 1000)
-    for (const file of [importIng(movements, '1', 'F'), importSatispay(movements, '2', 'F')]) {
+    for (const file of [importIng(movements, '1', 'A'), importSatispay(movements, '2', 'A')]) {
       expect(checkBalance(file)?.difference).toBe(0)
       const changed = file.movements.map((movement, index) => (index === 500 ? { ...movement, amount: movement.amount + 1, status: 'Approvato' } : movement))
       expect(checkBalance({ ...file, movements: changed })?.difference).not.toBe(0)

@@ -28,7 +28,7 @@ const SATISPAY_MOVEMENT: Movement = { ...ING_MOVEMENT, bookedOn: null, type: 'a 
  */
 export function ingFile(changes: readonly Partial<Movement>[], file: Partial<SourceFile> = {}): SourceFile {
   const movements = changes.map((change, index) => ({ ...ING_MOVEMENT, line: index + 2, ...change }))
-  return { id: '1', name: 'ing.csv', holder: 'F', source: 'ing', movements, balanceRows: [], unreadable: [], ...file }
+  return { id: '1', name: 'ing.csv', holder: 'A', source: 'ing', movements, balanceRows: [], unreadable: [], ...file }
 }
 
 /**
@@ -38,7 +38,7 @@ export function ingFile(changes: readonly Partial<Movement>[], file: Partial<Sou
  */
 export function satispayFile(changes: readonly Partial<Movement>[], file: Partial<SourceFile> = {}): SourceFile {
   const movements = changes.map((change, index) => ({ ...SATISPAY_MOVEMENT, line: index + 2, externalId: `id-${index}`, ...change }))
-  return { id: '2', name: 'satispay.xlsx', holder: 'F', source: 'satispay', movements, balanceRows: [], unreadable: [], ...file }
+  return { id: '2', name: 'satispay.xlsx', holder: 'A', source: 'satispay', movements, balanceRows: [], unreadable: [], ...file }
 }
 
 /**

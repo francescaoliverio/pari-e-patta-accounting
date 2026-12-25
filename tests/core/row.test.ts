@@ -17,7 +17,7 @@ it.each<Partial<Row>>([
   { isDisputed: true },
   { answers: { ...ROW.answers, name: 'Other' } },
   { answers: { ...ROW.answers, category: 'Bar' } },
-  { answers: { ...ROW.answers, owner: 'F' } },
+  { answers: { ...ROW.answers, owner: 'A' } },
   { answers: { ...ROW.answers, note: 'Pizza' } },
 ])('sees that a movement has changed: %o', (change) => {
   expect(isSameRow(ROW, { ...ROW, answers: { ...ROW.answers } })).toBe(true)

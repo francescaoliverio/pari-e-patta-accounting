@@ -1,9 +1,10 @@
 import { useState, type Dispatch } from 'react'
 import { findUnlistedCategories } from '../../core/categories.ts'
-import { writeNames } from '../../core/names-file.ts'
-import { findDifferences, listSavedRules } from '../../core/names.ts'
+import { writeConfig } from '../../core/config-file.ts'
+import { findDifferences } from '../../core/names.ts'
 import { addRecommended } from '../../core/recommended.ts'
-import { listChangedNames, sessionReducer, type SessionAction, type SessionHistory } from '../../core/session.ts'
+import { listChangedNames, sessionReducer, takeConfig, type SessionAction, type SessionHistory } from '../../core/session.ts'
+import { hasAccountNames, isSameSettings } from '../../core/settings.ts'
 import { Dialog } from '../controls/Dialog.tsx'
 import { IconButton, IconFileField } from '../controls/IconButton.tsx'
 import { MainButton } from '../controls/MainButton.tsx'
@@ -13,22 +14,27 @@ import { Choices, DataCard } from './DataCard.tsx'
 
 type Props = { history: SessionHistory; dispatch: Dispatch<SessionAction>; notes: readonly string[]; announce: (text: string) => void; onChoose: (file: File) => void }
 
-/** Rules: the names saved for the next times. The file is the only copy that lasts. */
-export function RulesCard({ history, dispatch, notes, announce, onChoose }: Props) {
+/** Settings and rules: people, categories, and the names saved for the next times. The file is the only copy that lasts. */
+export function ConfigCard({ history, dispatch, notes, announce, onChoose }: Props) {
   const [isAsking, setIsAsking] = useState(false)
   const { session, downloaded } = history
-  const saved = listSavedRules(session.names)
-  const missing = findDifferences(saved, downloaded).size
+  const { settings, rules } = takeConfig(session)
+  const missing = findDifferences(rules, downloaded.rules).size
+  const hasChanged = missing > 0 || !isSameSettings(settings, downloaded.settings)
   const changed = listChangedNames(session)
   const unlisted = findUnlistedCategories(session)
+  const warnings = [
+    ...(hasAccountNames(settings) ? [] : ['Without the names of the two people, the transfers between you are not recognized, and nothing can be copied.']),
+    ...(unlisted.length > 0 ? [`Not in your categories: ${unlisted.join(', ')}.`] : []),
+  ]
 
-  /** Downloads the saved rules, after saving also the given names. */
+  /** Downloads settings and saved rules, after saving also the given names. */
   const download = (names: readonly string[]) => {
-    const actions: SessionAction[] = names.length > 0 ? [{ type: 'saveNames', names }, { type: 'rulesDownloaded' }] : [{ type: 'rulesDownloaded' }]
-    downloadText(writeNames(actions.reduce(sessionReducer, history).downloaded), 'pari-e-patta-rules.json')
+    const actions: SessionAction[] = names.length > 0 ? [{ type: 'saveNames', names }, { type: 'configDownloaded' }] : [{ type: 'configDownloaded' }]
+    downloadText(writeConfig(actions.reduce(sessionReducer, history).downloaded), 'pari-e-patta-settings.json')
     for (const action of actions) dispatch(action)
     setIsAsking(false)
-    announce('Rules downloaded.')
+    announce('Settings and rules downloaded.')
   }
 
   /** Adds the recommended rules, and says it. */
@@ -39,19 +45,18 @@ export function RulesCard({ history, dispatch, notes, announce, onChoose }: Prop
 
   return (
     <DataCard
-      title="Rules"
-      status={`${showCount(saved.length, 'name')} saved${missing > 0 ? `, ${missing} not downloaded` : ''}`}
-      notes={[...notes, ...(unlisted.length > 0 ? [`Not in the categories of the settings: ${unlisted.join(', ')}.`] : [])]}
-      isWarning={notes.length > 0 || unlisted.length > 0}
+      title="Settings and rules"
+      status={`${showCount(rules.length, 'name')} saved${missing > 0 ? `, ${missing} not downloaded` : ''}`}
+      notes={[...notes, ...warnings]}
+      isWarning={notes.length > 0 || warnings.length > 0}
       actions={
         <>
-          <IconFileField icon="upload" label="Load rules" onChoose={onChoose} />
+          <IconFileField icon="upload" label="Load settings and rules" onChoose={onChoose} />
           <IconButton
             icon="download"
             iconSize={22}
-            label={missing > 0 ? 'Download the updated rules' : 'Download the rules'}
-            hasDot={missing > 0}
-            isDisabled={saved.length === 0 && missing === 0}
+            label={hasChanged ? 'Download the updated settings and rules' : 'Download settings and rules'}
+            hasDot={hasChanged}
             onClick={() => (changed.length > 0 ? setIsAsking(true) : download([]))}
           />
         </>
@@ -65,7 +70,7 @@ export function RulesCard({ history, dispatch, notes, announce, onChoose }: Prop
         </Choices>
       )}
       {isAsking && (
-        <Dialog title="Download the rules" onClose={() => setIsAsking(false)}>
+        <Dialog title="Download settings and rules" onClose={() => setIsAsking(false)}>
           <p>
             {changed.length === 1 ? '1 name has changed since you saved it' : `${changed.length} names have changed since you saved them`}: {changed.join(', ')}.
           </p>

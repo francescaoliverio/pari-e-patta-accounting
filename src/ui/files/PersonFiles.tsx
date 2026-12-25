@@ -9,6 +9,8 @@ import type { RefusedFile } from './useFileActions.ts'
 
 type Props = {
   holder: Person
+  /** How to call the two people. */
+  names: Readonly<Record<Person, string>>
   files: readonly SourceFile[]
   /** Files that look like the same export, imported for both people. */
   shared: readonly (readonly [SourceFile, SourceFile])[]
@@ -17,16 +19,17 @@ type Props = {
 }
 
 /** Area for the bank files of one person, with what was found in each one. */
-export function PersonFiles({ holder, files, shared, refused, onImport }: Props) {
+export function PersonFiles({ holder, names, files, shared, refused, onImport }: Props) {
+  const name = names[holder]
   return (
-    <section className={styles.person} aria-label={`Files of ${holder}`}>
-      <h2 className={styles.letter}>{holder}</h2>
+    <section className={styles.person} aria-label={`Files of ${name}`}>
+      <h2 className={styles.letter}>{name}</h2>
       <label className={styles.drop}>
         <input
           type="file"
           multiple
           accept=".csv,.xlsx"
-          aria-label={`Add bank files of ${holder}`}
+          aria-label={`Add bank files of ${name}`}
           onChange={(event) => {
             onImport([...(event.currentTarget.files ?? [])], holder)
             // Otherwise choosing the same file again, after correcting it, would do nothing
@@ -38,13 +41,13 @@ export function PersonFiles({ holder, files, shared, refused, onImport }: Props)
       </label>
       <ul>
         {files.map((file) => (
-          <ImportedFile key={file.id} file={file} twin={shared.find((pair) => pair.includes(file))?.find((other) => other !== file)} />
+          <ImportedFile key={file.id} file={file} names={names} twin={shared.find((pair) => pair.includes(file))?.find((other) => other !== file)} />
         ))}
-        {refused.map(({ name, problems }, index) => (
+        {refused.map(({ name: fileName, problems }, index) => (
           // oxlint-disable-next-line react/no-array-index-key -- the same file can be refused twice
-          <li key={`${name} ${index}`} className={styles.file}>
+          <li key={`${fileName} ${index}`} className={styles.file}>
             <div className={styles.facts}>
-              <span className={styles.name}>{name}</span>
+              <span className={styles.name}>{fileName}</span>
               <Tag kind="warning">Not imported</Tag>
             </div>
             {problems.map((problem) => (
@@ -60,7 +63,7 @@ export function PersonFiles({ holder, files, shared, refused, onImport }: Props)
 }
 
 /** What was found in a file: days, movements, balance, and the rows that could not be read. */
-function ImportedFile({ file, twin }: { file: SourceFile; twin: SourceFile | undefined }) {
+function ImportedFile({ file, names, twin }: Pick<Props, 'names'> & { file: SourceFile; twin: SourceFile | undefined }) {
   const { from, to } = findCoverage([file])
   return (
     <li className={styles.file}>
@@ -73,7 +76,7 @@ function ImportedFile({ file, twin }: { file: SourceFile; twin: SourceFile | und
         )}
         <span>{showCount(file.movements.length, 'movement')}</span>
         <BalanceTag file={file} />
-        {twin && <Tag kind="warning">{`Same as a file of ${twin.holder}`}</Tag>}
+        {twin && <Tag kind="warning">{`Same as a file of ${names[twin.holder]}`}</Tag>}
       </div>
       {twin && <p className={styles.problem}>Its movements are counted for both people. If it was a mistake, press Undo and add it to the right person.</p>}
       {file.unreadable.length > 0 && <UnreadableRows file={file} />}

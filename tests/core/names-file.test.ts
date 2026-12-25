@@ -1,38 +1,42 @@
 import { describe, expect, it } from 'vitest'
+import { readConfig } from '../../src/core/config-file.ts'
 import { FileError } from '../../src/core/file-error.ts'
-import { parseJson } from '../../src/core/json.ts'
-import { readNames, writeNames } from '../../src/core/names-file.ts'
 import type { NameRule } from '../../src/core/names.ts'
+import { SETTINGS } from '../support/session.ts'
 
-const BAR: NameRule = { name: 'Bar Turin', category: 'Bar', owner: '2', exclude: false, recognizedBy: [{ match: 'exact', text: 'bar turin' }] }
+const BAR: NameRule = { name: 'Bar Turin', category: 'Bar', owner: 'both', exclude: false, recognizedBy: [{ match: 'exact', text: 'bar turin' }] }
 const RENT: NameRule = { name: 'Rent', category: null, owner: null, exclude: true, recognizedBy: [{ match: 'contains', text: 'rent' }] }
+
+/** The same name in a file, where the owner is a letter. */
+const BAR_FILE = { ...BAR, owner: '2' }
+
+/** Reads a file with only the names. */
+const readNames = (value: unknown) => {
+  const { rules, conflicts } = readConfig(value, SETTINGS)
+  return { rules, conflicts }
+}
 
 /** Makes an entry of the old program. */
 const old = (name: string | null, category: string | null, owner: string | null) => ({ nome_contabile: name, causale: category, di: owner })
 
-describe('readNames, current format', () => {
-  it('gives back what was written', () => {
-    expect(readNames(parseJson(writeNames([BAR, RENT])))).toEqual({ rules: [BAR, RENT], conflicts: [] })
-    expect(readNames(parseJson(writeNames([])))).toEqual({ rules: [], conflicts: [] })
-  })
-
+describe('readNames', () => {
   it('prepares the texts to be compared, once each', () => {
     const recognizedBy = [
       { match: 'exact', text: ' BAR  Turin ' },
       { match: 'exact', text: 'bar turin' },
     ]
-    expect(readNames({ version: 2, names: [{ ...BAR, recognizedBy }] }).rules).toEqual([BAR])
+    expect(readNames({ version: 2, names: [{ ...BAR_FILE, recognizedBy }] }).rules).toEqual([BAR])
   })
 
   it('makes one name of two entries with the same name, and asks where they disagree', () => {
-    const other = { ...BAR, name: 'BAR turin', owner: 'F' as const, recognizedBy: [{ match: 'contains' as const, text: 'turin' }] }
-    expect(readNames({ version: 2, names: [BAR, other] })).toEqual({ rules: [{ ...BAR, owner: null, recognizedBy: [...BAR.recognizedBy, ...other.recognizedBy] }], conflicts: ['Bar Turin'] })
+    const other = { ...BAR, name: 'BAR turin', owner: 'F', recognizedBy: [{ match: 'contains' as const, text: 'turin' }] }
+    expect(readNames({ version: 2, names: [BAR_FILE, other] })).toEqual({ rules: [{ ...BAR, owner: null, recognizedBy: [...BAR.recognizedBy, ...other.recognizedBy] }], conflicts: ['Bar Turin'] })
   })
 
   it('does not exclude the movements of a name when its entries disagree about it, and says so', () => {
     const [first, second] = [
-      { ...BAR, exclude: true },
-      { ...BAR, recognizedBy: [] },
+      { ...BAR_FILE, exclude: true },
+      { ...BAR_FILE, recognizedBy: [] },
     ]
     for (const names of [
       [first, second],
@@ -47,28 +51,35 @@ describe('readNames, current format', () => {
       { match: 'exact', in: 'type', text: 'Dalla  Banca' },
       { match: 'contains', in: 'anywhere', text: 'rent' },
     ]
-    const { rules } = readNames({ version: 2, names: [{ ...BAR, recognizedBy: texts }] })
+    const { rules } = readNames({ version: 2, names: [{ ...BAR_FILE, recognizedBy: texts }] })
     expect(rules[0]?.recognizedBy).toStrictEqual([
       { match: 'exact', text: 'bar turin' },
       { match: 'exact', in: 'type', text: 'dalla banca' },
       { match: 'contains', in: 'anywhere', text: 'rent' },
     ])
-    expect(readNames(JSON.parse(writeNames(rules))).rules).toStrictEqual(rules)
-    expect(() => readNames({ version: 2, names: [{ ...BAR, recognizedBy: [{ match: 'exact', in: 'note', text: 'a' }] }] })).toThrow(
+    expect(() => readNames({ version: 2, names: [{ ...BAR_FILE, recognizedBy: [{ match: 'exact', in: 'note', text: 'a' }] }] })).toThrow(
       'names[0].recognizedBy[0].in should be one of "name", "type", "anywhere"',
     )
   })
 
   it('refuses the same text for two names, because it could not choose', () => {
-    expect(() => readNames({ version: 2, names: [BAR, { ...RENT, recognizedBy: BAR.recognizedBy }] })).toThrow('two names: exact “bar turin”')
+    expect(() => readNames({ version: 2, names: [BAR_FILE, { ...RENT, recognizedBy: BAR.recognizedBy }] })).toThrow('two names: exact “bar turin”')
   })
 
   it('lists every wrong entry, with its position', () => {
-    const wrong = [BAR, { ...BAR, owner: 'both' }, { ...BAR, name: ' ' }, { ...BAR, exclude: 'yes' }, { ...BAR, recognizedBy: [{ match: 'regex', text: 'a' }] }, { ...BAR, category: undefined }, 5]
+    const wrong = [
+      BAR_FILE,
+      { ...BAR_FILE, owner: 'both' },
+      { ...BAR_FILE, name: ' ' },
+      { ...BAR_FILE, exclude: 'yes' },
+      { ...BAR_FILE, recognizedBy: [{ match: 'regex', text: 'a' }] },
+      { ...BAR_FILE, category: undefined },
+      5,
+    ]
     expect(() => readNames({ version: 2, names: wrong })).toThrow(
       new FileError(
         [
-          'names[1].owner should be one of "F", "M", "2"',
+          'names[1].owner is “both”, but the people of the settings are “F”, “M”, “2”',
           'names[2].name should be a text that is not empty',
           'names[3].exclude should be true or false',
           'names[4].recognizedBy[0].match should be one of "exact", "contains"',
@@ -85,8 +96,8 @@ describe('readNames, current format', () => {
     [{}, 'empty'],
     [{ _note: 'x' }, 'empty'],
     [{ version: 2 }, 'names should be a list'],
-    [{ version: 3, names: [] }, 'version should be 2'],
-    [{ names: [] }, 'version should be 2'],
+    [{ version: 4, names: [] }, 'version should be 3'],
+    [{ names: [] }, 'version should be 3'],
     [{ rules: [] }, '"rules" should be an object'],
   ])('refuses %j and explains why', (value, message) => {
     expect(() => readNames(value)).toThrow(FileError)
@@ -102,7 +113,7 @@ describe('readNames, format of the old program', () => {
 
   it('asks where the entries of a name disagree, and says which name it is', () => {
     const content = { 'bar turin': old('Bar Turin', 'Bar', '2'), 'bar turin srl': old('bar turin', 'Dinners', '2') }
-    expect(readNames(content)).toMatchObject({ rules: [{ name: 'Bar Turin', category: null, owner: '2' }], conflicts: ['Bar Turin'] })
+    expect(readNames(content)).toMatchObject({ rules: [{ name: 'Bar Turin', category: null, owner: 'both' }], conflicts: ['Bar Turin'] })
   })
 
   it('gives to nobody a text that had two names, and says which text it is', () => {
