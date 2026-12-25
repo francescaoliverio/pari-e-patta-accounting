@@ -1,0 +1,195 @@
+/* Fields read --color-field and never choose it. :where() has no weight, so one class is enough to change any of these rules. */
+
+:where(input:not([type='radio'], [type='file']), select, textarea) {
+  min-block-size: var(--size-control);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background-color: var(--color-field);
+}
+
+:where(button, select, [type='checkbox'], [type='file']) {
+  cursor: pointer;
+}
+
+:where(input, select, textarea, button):disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The browser makes it pale: here it is as readable as the text */
+::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+/* A shadow covers the color that the browser gives to the fields it fills. On a select it would cover the arrow too */
+:autofill:not(select) {
+  box-shadow: inset 0 0 0 100vmax var(--color-field);
+  -webkit-text-fill-color: var(--color-text);
+}
+
+/* ---------- Search: the button to clear it is a component ---------- */
+
+[type='search'] {
+  appearance: none;
+}
+
+::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* ---------- Select: the arrow is drawn with two lines, because without appearance the native one is gone ---------- */
+
+:where(select) {
+  --line-shape: transparent 38%, currentcolor 38% 62%, transparent 62%;
+
+  appearance: none;
+  padding-inline: var(--space-3) var(--space-8);
+  background-image: linear-gradient(45deg, var(--line-shape)), linear-gradient(-45deg, var(--line-shape));
+  background-position:
+    calc(100% - 17px) 50%,
+    calc(100% - 11.5px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+
+:where(option) {
+  background-color: var(--color-card);
+  color: var(--color-text);
+}
+
+/* Where the browser allows a style for the open list too. In the others the list is the one of the system */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+
+  ::picker(select) {
+    max-block-size: min(24rem, 60dvh);
+    border: 1px solid var(--color-focus);
+    background: var(--color-card);
+    color: var(--color-text);
+  }
+
+  option {
+    min-block-size: var(--size-small);
+    padding-inline: var(--space-3);
+  }
+
+  option::checkmark {
+    color: inherit;
+  }
+
+  option:is(:hover, :focus-visible, :checked) {
+    background: var(--color-selection);
+    color: var(--color-text-strong);
+  }
+
+  option:disabled {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Checkbox ---------- */
+
+:where([type='checkbox']) {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  min-block-size: 0;
+  block-size: 1.25rem;
+  padding: 0;
+  border: 1px solid var(--color-text);
+  background-color: transparent;
+  vertical-align: middle;
+
+  &::before {
+    content: '';
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+  }
+
+  &:is(:checked, :indeterminate) {
+    border-color: var(--color-action);
+    background-color: var(--color-action);
+  }
+
+  /* The ring has the color of a checked box: without a gap it could not be seen */
+  &:focus-visible {
+    outline-offset: 2px;
+  }
+
+  &:is(:checked, :indeterminate)::before {
+    background: var(--color-on-action);
+  }
+
+  &:checked::before {
+    clip-path: polygon(14% 47%, 0 62%, 40% 100%, 100% 24%, 86% 10%, 39% 71%);
+  }
+
+  &:indeterminate::before {
+    clip-path: inset(42% 0);
+  }
+}
+
+/* ---------- Switch: a checkbox that turns something on at once ---------- */
+
+:where([type='checkbox'][role='switch']) {
+  justify-items: start;
+  inline-size: 3.5rem;
+  block-size: 2rem;
+  padding: 3px;
+  border-radius: var(--round);
+
+  &,
+  &:checked {
+    border-color: var(--color-text);
+    background-color: var(--color-selection);
+  }
+
+  &::before,
+  &:checked::before {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: var(--round);
+    background: var(--color-switch-thumb);
+    clip-path: none;
+  }
+
+  &:checked {
+    justify-items: end;
+  }
+}
+
+/* With the contrast themes of Windows the backgrounds disappear, and the marks and the edges with them: the system draws its own */
+@media (forced-colors: active) {
+  input,
+  select,
+  button {
+    border: 1px solid;
+  }
+
+  select {
+    appearance: auto;
+  }
+
+  [type='checkbox'] {
+    appearance: auto;
+
+    &::before {
+      content: none;
+    }
+  }
+}

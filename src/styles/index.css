@@ -1,0 +1,8 @@
+/* The order of the layers decides who wins, whatever the order of the files. Components write their styles in the layer "components". */
+@layer reset, base, components, utilities;
+
+@import './tokens.css' layer(base);
+@import './reset.css' layer(reset);
+@import './base.css' layer(base);
+@import './forms.css' layer(base);
+@import './utilities.css' layer(utilities);

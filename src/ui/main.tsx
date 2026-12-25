@@ -1,5 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/host-grotesk/wght.css'
+import '../styles/index.css'
 import { App } from './App.tsx'
 
 const root = document.querySelector('#root')

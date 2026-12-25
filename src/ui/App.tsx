@@ -15,6 +15,7 @@ import { decodeText } from '../files/text.ts'
 import { CategoryList } from './AnswerFields.tsx'
 import { Disclosure } from './Disclosure.tsx'
 import { FilesReport } from './FilesReport.tsx'
+import { Header } from './Header.tsx'
 import { ImportForm } from './ImportForm.tsx'
 import { REASON_LABELS, showCount } from './labels.ts'
 import { MovementItem, type OnEdit } from './MovementItem.tsx'
@@ -116,43 +117,45 @@ export function App() {
   }
 
   return (
-    <main>
-      <h1 lang="it">Pari e patta</h1>
-      <p>Trial page. Files are read in this browser and never sent anywhere. Nothing is kept when you close the page, unless you save the session.</p>
-      <ImportForm
-        onImport={(files, holder) => run(() => importFiles(files, holder))}
-        onSettings={(file) => run(() => loadSettings(file))}
-        onRules={(file) => run(() => loadRules(file))}
-        onSession={(file) => run(() => openSession(file))}
-      />
-      <p>
-        Settings: {session.settings ? 'loaded' : 'not loaded, so transfers between you are not recognized'}. Rules: {session.rules.length}.
-      </p>
-      <p>
-        <button type="button" onClick={undo}>
-          Undo
-        </button>{' '}
-        <button type="button" onClick={() => downloadText(writeSession(session), 'session.json')}>
-          Save the session in a file
-        </button>{' '}
-        <button type="button" onClick={clear}>
-          Clear the session
-        </button>
-      </p>
-      <output>
-        {[...new Set(messages.lines)].map((message) => (
-          <span key={`${messages.number} ${message}`}>
-            {message}
-            <br />
-          </span>
-        ))}
-      </output>
-      <CategoryList categories={new Set([...session.rules.map(({ category }) => category ?? ''), ...rows.map(({ answers }) => answers.category)].filter(Boolean))} />
-      <FilesReport files={session.files} rows={rows} />
-      <ReviewList key={`review ${sessionNumber}`} rows={toReview} headingRef={reviewHeading} onEdit={editMovements} />
-      <MovementGroups key={`groups ${sessionNumber}`} rows={rows} onEdit={editMovements} />
-      <SheetBlocks rows={rows} settings={session.settings} onCopy={(text, title) => run(() => copyBlock(text, title))} />
-    </main>
+    <>
+      <Header />
+      <main className="trial">
+        <p>Trial page. Files are read in this browser and never sent anywhere. Nothing is kept when you close the page, unless you save the session.</p>
+        <ImportForm
+          onImport={(files, holder) => run(() => importFiles(files, holder))}
+          onSettings={(file) => run(() => loadSettings(file))}
+          onRules={(file) => run(() => loadRules(file))}
+          onSession={(file) => run(() => openSession(file))}
+        />
+        <p>
+          Settings: {session.settings ? 'loaded' : 'not loaded, so transfers between you are not recognized'}. Rules: {session.rules.length}.
+        </p>
+        <p>
+          <button type="button" onClick={undo}>
+            Undo
+          </button>{' '}
+          <button type="button" onClick={() => downloadText(writeSession(session), 'session.json')}>
+            Save the session in a file
+          </button>{' '}
+          <button type="button" onClick={clear}>
+            Clear the session
+          </button>
+        </p>
+        <output>
+          {[...new Set(messages.lines)].map((message) => (
+            <span key={`${messages.number} ${message}`}>
+              {message}
+              <br />
+            </span>
+          ))}
+        </output>
+        <CategoryList categories={new Set([...session.rules.map(({ category }) => category ?? ''), ...rows.map(({ answers }) => answers.category)].filter(Boolean))} />
+        <FilesReport files={session.files} rows={rows} />
+        <ReviewList key={`review ${sessionNumber}`} rows={toReview} headingRef={reviewHeading} onEdit={editMovements} />
+        <MovementGroups key={`groups ${sessionNumber}`} rows={rows} onEdit={editMovements} />
+        <SheetBlocks rows={rows} settings={session.settings} onCopy={(text, title) => run(() => copyBlock(text, title))} />
+      </main>
+    </>
   )
 }
 

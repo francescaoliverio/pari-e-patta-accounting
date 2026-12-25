@@ -19,6 +19,7 @@
     "CAUSALE",
     "cena",
     "Cene",
+    "checkmark",
     "Chiara",
     "Città",
     "Colazione",
@@ -39,12 +40,14 @@
     "favore",
     "febbraio",
     "FEFF",
+    "fontsource",
     "Forno",
     "gennaio",
     "Gialli",
     "Giorno",
     "Giroconto",
     "grazie",
+    "grotesk",
     "IBAN",
     "IBANs",
     "Importo",
@@ -58,6 +61,7 @@
     "MERCATO",
     "negozio",
     "Neri",
+    "nums",
     "Nuovo",
     "nvmrc",
     "OPERAZIONE",
@@ -98,7 +102,8 @@
     "Uguale",
     "Uscita",
     "USCITE",
-    "virgolette"
+    "virgolette",
+    "wght"
   ],
   "ignorePaths": [".git", "tests/fixtures", "package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
 }

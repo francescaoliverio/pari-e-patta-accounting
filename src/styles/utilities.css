@@ -1,0 +1,66 @@
+/* Read by screen readers, not shown */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: clip;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A surface with the color of the selection: fields and lines on it take the color of the cards */
+.on-selection {
+  --color-field: var(--color-card);
+  --color-line: var(--color-card);
+
+  background-color: var(--color-selection);
+}
+
+/* A field with its buttons or its icon in one shape. The ring goes around the whole shape */
+.field-group {
+  display: flex;
+  align-items: center;
+  overflow: clip;
+  border-radius: var(--round);
+  background-color: var(--color-field);
+
+  &:has(> input:focus-visible) {
+    outline: 1px solid var(--color-focus);
+  }
+
+  & > input {
+    flex: 1;
+    min-inline-size: 0;
+    background-color: transparent;
+    outline: none;
+  }
+
+  & > svg {
+    margin-inline: var(--space-2);
+  }
+
+  & > button {
+    min-inline-size: var(--size-control);
+    min-block-size: var(--size-control);
+    border-radius: 0;
+
+    &:hover:not([aria-disabled='true'], [aria-pressed='true']) {
+      background-color: var(--color-card);
+    }
+  }
+
+  /* Outside, the shape would cut the ring */
+  & > :is(button, select):focus-visible {
+    outline-offset: -1px;
+  }
+}
+
+/* The trial page, until the real screens take its place */
+.trial {
+  padding: 0 var(--space-page) var(--space-page);
+
+  button {
+    padding: 0.25rem 0.75rem;
+    background: var(--color-field);
+  }
+}
