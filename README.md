@@ -2,19 +2,25 @@
 
 Italian for "all square". Turns bank exports into shared expenses for two people.
 
-The app reads bank (ING) and Satispay exports, helps classify the movements, and copies them as rows ready for a Google Sheet.
+The app reads ING and Satispay exports, helps classify the movements, and copies them as rows ready for a Google Sheet.
 
-Work in progress. The whole path works, with a bare page to try it: the final interface comes later.
+## How it works
+
+1. **Load** the bank files of each person, and the file with settings and rules if there is one.
+2. **Check** the movements. The rules give them a name, a category and who they are for. The ones with a missing answer are in “To review”. The strip at the top says whether the balances match the ones of the bank.
+3. **Lock** the ones that are right. They become “Done”, and only their name can still change.
+4. **Copy** the rows and paste them in the sheet. There are four blocks: expenses and income of each person. Only the locked movements of the chosen period are copied, without the excluded ones.
+5. **Download** settings and rules if they changed, to use them the next time.
 
 ## Privacy
 
-Files are read in the browser and never uploaded: a Content Security Policy blocks connections to any server. The session is kept only while the page is open. You can save it in a file, open it again and clear it.
+Files are read in the browser and never uploaded: a Content Security Policy blocks connections to any server. The browser keeps the session in progress, so the work can go on another day. You can save it in a file, open it again and clear it.
 
-This repo contains only invented data. A pre-commit hook stops real IBANs, and bank exports or JSON data outside `tests/fixtures/`.
+This repo contains only invented data. A pre-commit hook stops real IBANs, bank exports or JSON data outside `tests/fixtures/`, and words that are not in English.
 
 ## Getting started
 
-You need Node 26.
+You need Node 26 or newer, and a browser with `Temporal`: Chrome 144, Firefox 139, Safari 27.3 or newer.
 
 ```sh
 npm install
@@ -23,32 +29,48 @@ npm run dev
 
 ## Files to load
 
-Real files stay out of the repo. The page reads:
+Real files stay out of the repo. The first screen reads:
 
-- ING exports (`.csv`) and Satispay exports (`.xlsx`), one person at a time
-- settings, needed to write the rows for the sheet
-- rules, which fill name, category and "For" (`owner`) of the shops you already know
+- ING exports (`.csv`) and Satispay exports (`.xlsx`), each in the area of the person who has the account
+- one file with settings and rules
+- a session that was downloaded
 
-Settings:
+The (?) next to each person shows the columns of the bank files.
 
-```json
-{
-  "people": { "F": ["Alice Black"], "M": ["Billie White"] },
-  "excludedTexts": ["house rent"],
-  "incomeCategories": { "always": ["Salary", "Extra"], "onlyPositive": ["Gifts"] }
-}
-```
+## Settings and rules
 
-Rules, where the first match wins and `null` means "ask every time":
+Write them in the app with “View and change”, or save a name while you check the movements. Then download them: the file is the copy to keep. For example:
 
 ```json
 {
+  "version": 3,
+  "people": [
+    { "letter": "A", "name": "Alice", "accountNames": ["Alice Black"] },
+    { "letter": "B", "name": "Billie", "accountNames": ["Billie White"] }
+  ],
+  "both": "2",
+  "categories": ["Groceries", "Bar", "Home", "Gifts", "Salary", "Extra"],
+  "incomeCategories": { "always": ["Salary", "Extra"], "onlyPositive": ["Gifts"] },
+  "nameCleaning": { "keepAfter": ["SumUp *"], "remove": ["Srl", "S.A."] },
   "rules": [
-    { "match": "exact", "text": "bar turin", "name": "Bar Turin", "category": "Bar", "owner": "2" },
-    { "match": "contains", "text": "shop online", "name": "Shop Online", "category": null, "owner": null }
+    { "name": "Bar Turin", "category": "Bar", "owner": "2", "exclude": false, "recognizedBy": [{ "match": "exact", "text": "bar turin" }] },
+    { "name": "Shop Online", "category": null, "owner": null, "exclude": false, "recognizedBy": [{ "match": "contains", "text": "shop online" }] },
+    { "name": "Rent", "category": null, "owner": null, "exclude": true, "recognizedBy": [{ "match": "contains", "in": "anywhere", "text": "house rent" }] }
   ]
 }
 ```
+
+- `letter` and `both` are the values of the column “For” in the sheet, and the rules use them in `owner`. `name` can be missing, and is only shown on the page.
+- `accountNames` are the names of a person as the banks write them, with the words in any order. They are needed to recognize the transfers between the two people: without them nothing can be copied.
+- `categories` are the choices of the menus, in this order. The ones in `always` go in the income tab of the sheet, and the ones in `onlyPositive` go there only when money comes in. All the others go in the expenses tab.
+- `nameCleaning` shortens the names that no rule recognizes. `keepAfter` keeps only what comes after a text, so “SumUp *Bar Sunny” becomes “Bar Sunny”. `remove` takes a text off: “Srl” also takes off “S.r.l.”, while a text with dots, such as “S.A.”, needs its dots.
+- In a rule, `null` means "ask every time", and `exclude` keeps the movements out of the sheet.
+- `recognizedBy` says which movements a rule is for. The whole text must be the same with `exact`, or only a part of it with `contains`. The text is looked for in the name, or where `in` says: `type` is the type given by the bank, and `anywhere` is all the texts of the movement.
+- If more than one rule recognizes a movement, `type` wins, then `anywhere`, then the name. In the same place `exact` wins over `contains`, and a longer text over a shorter one.
+
+Without any rule, the app excludes only the copies of a movement, the payments that were not approved and the transfers between the two people. “Add the recommended rules” also excludes the top-ups, withdrawals, savings, investments and cashback of Satispay. It keeps the PayPal payments under one name, and adds the most common texts to take off the names. Without these rules the top-ups wait in “To review”.
+
+Two older formats can be loaded too: settings and rules in two files, and rules written as an object with the texts of the bank as keys.
 
 ## Scripts
 
@@ -56,10 +78,13 @@ Rules, where the first match wins and `null` means "ask every time":
 | --- | --- |
 | `npm run dev` | Start the dev server |
 | `npm run check` | Run format, lint, type and unit test checks |
+| `npm run test:browser` | Go through the built app in a real browser, in light and dark, and check accessibility and colors |
 | `npm run build` | Build the app in `dist/` |
 | `npm run format` | Format all files |
 | `npm run spell` | Check that names, comments and docs are in English |
 | `npm run unused` | List unused files, exports and dependencies |
+
+The browser tests are not in the CI. The first time they need `npx playwright install chromium`.
 
 `npm install` also turns on the pre-commit hook in `.githooks/`.
 
@@ -68,10 +93,24 @@ Rules, where the first match wins and `null` means "ask every time":
 | Folder | Content |
 | --- | --- |
 | `src/core/` | Parsing, checks, rules, session and export, without DOM or React |
+| `src/core/sources/` | Everything that depends on ING and Satispay, one file each, and the recommended rules |
 | `src/files/` | From the bytes of a file to text or rows, with the browser APIs |
-| `src/ui/` | React interface |
-| `tests/` | Tests, invented files and the generator of movements |
-| `scripts/` | Checks that run before a commit |
+| `src/ui/` | React interface: `files/`, `config/` and `movements/` are the three screens, and `controls/` is shared |
+| `src/styles/` | Palette, roles of the colors and base styles |
+| `tests/` | Tests, invented files and the generator of movements. `tests/browser/` runs in a real browser |
+| `public/` | Security policy, and the theme chosen before the page is drawn |
+| `scripts/` | Check for private data, that runs before a commit |
+
+## Another bank or service
+
+What the app knows about a bank or a service is in `src/core/sources/`. To add one:
+
+1. Copy the file of the most similar one, and change how the rows are read, the types, the statuses, the transfers with the other account of the same person, the balance and the example of the (?).
+2. Add its id to `Source` in `src/core/movement.ts`, and to both lists of `sources.ts`. The type check finds what is missing only in the first one.
+3. Choose in `src/files/bank-file.ts` how to recognize its files. A zip is read as Satispay, and anything else as ING.
+4. Write in `recommended.ts` the rules that are useful to everyone with that bank, and the texts to take off its names.
+
+The rest of the app takes names, filters and help from there.
 
 ## Deployment
 
