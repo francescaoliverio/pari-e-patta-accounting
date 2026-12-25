@@ -98,7 +98,7 @@ The browser tests are not in the CI. The first time they need `npx playwright in
 | `src/ui/` | React interface: `files/`, `config/` and `movements/` are the three screens, and `controls/` is shared |
 | `src/styles/` | Palette, roles of the colors and base styles |
 | `tests/` | Tests, invented files and the generator of movements. `tests/browser/` runs in a real browser |
-| `public/` | Security policy, and the theme chosen before the page is drawn |
+| `public/` | Security policy, icons, image of the link preview, and the theme chosen before the page is drawn |
 | `scripts/` | Check for private data, that runs before a commit |
 
 ## Another bank or service
