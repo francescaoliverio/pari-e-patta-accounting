@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { FileError } from '../../src/core/file-error.ts'
-import { isIngExport, readIngExport } from '../../src/core/ing.ts'
-import fixture from '../fixtures/ing.csv?raw'
-import { ING_HEADER, ingCents, toIngExport } from '../support/ing.ts'
-import { inventMovements } from '../support/movements.ts'
-import { createRandom } from '../support/random.ts'
+import { FileError } from '../../../src/core/file-error.ts'
+import { isIngExport, readIngExport } from '../../../src/core/sources/ing.ts'
+import fixture from '../../fixtures/ing.csv?raw'
+import { ING_HEADER, ingCents, toIngExport } from '../../support/ing.ts'
+import { inventMovements } from '../../support/movements.ts'
+import { createRandom } from '../../support/random.ts'
 
 /** Reads the given lines under a correct header. */
 const readLines = (...lines: string[]) => readIngExport([ING_HEADER, ...lines].join('\r\n'))

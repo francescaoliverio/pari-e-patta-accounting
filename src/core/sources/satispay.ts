@@ -1,10 +1,15 @@
-import { dayFromSerial } from './day.ts'
-import { FileError } from './file-error.ts'
-import { amountFromNumber } from './money.ts'
-import type { ImportedRows, Movement, UnreadableRow } from './movement.ts'
-import type { SheetRow } from './sheet.ts'
+import { dayFromSerial } from '../day.ts'
+import { FileError } from '../file-error.ts'
+import { amountFromNumber } from '../money.ts'
+import type { ImportedRows, Movement, UnreadableRow } from '../movement.ts'
+import type { SheetRow } from '../sheet.ts'
+import type { BalanceFacts, OwnTransfer, SourceFacts, Status } from './source.ts'
 
-const HEADERS = {
+/** Name of the sheet with the movements. */
+export const SATISPAY_SHEET = 'Transactions'
+
+/** Columns that are read, besides the one of the ids. The others do not matter. */
+const COLUMNS = {
   date: 'Data',
   name: 'Nome',
   note: 'Descrizione',
@@ -14,8 +19,32 @@ const HEADERS = {
   balance: 'Disponibilità dopo la transazione',
 }
 
+const PERSON_TYPES = ['a una Persona', 'da una Persona']
+
+const STATUSES = new Map<string | null, Status>([
+  ['Approvato', 'approved'],
+  ['In corso', 'waiting'],
+  ['Annullato', 'cancelled'],
+])
+
+const OWN_TRANSFERS = new Map<string, OwnTransfer>([
+  ['Dalla Banca', 'top-up'],
+  ['Verso la Banca', 'withdrawal'],
+])
+
+export const SATISPAY: SourceFacts = {
+  label: 'Satispay',
+  fileType: '.xlsx',
+  types: new Set([...PERSON_TYPES, 'a un Negozio', 'Rimborso', 'PagoPA', 'Carta Regalo', 'Regalo Ricevuto']),
+  personTypes: new Set(PERSON_TYPES),
+  statuses: STATUSES,
+  hasIds: true,
+  findOwnTransfer,
+  readBalance,
+}
+
 /** Letter of the column of each value. */
-type Columns = Record<keyof typeof HEADERS | 'id', string>
+type Columns = Record<keyof typeof COLUMNS | 'id', string>
 
 /**
  * Reads the movements of a Satispay export, from newest to oldest like in the file.
@@ -53,13 +82,13 @@ function findColumns(header: SheetRow | undefined): Columns {
   // The header of the ids goes on after the first two letters
   const idTitle = letters.keys().find((title) => title.startsWith('ID')) ?? 'ID'
   return {
-    date: find(HEADERS.date),
-    name: find(HEADERS.name),
-    note: find(HEADERS.note),
-    amount: find(HEADERS.amount),
-    type: find(HEADERS.type),
-    status: find(HEADERS.status),
-    balance: find(HEADERS.balance),
+    date: find(COLUMNS.date),
+    name: find(COLUMNS.name),
+    note: find(COLUMNS.note),
+    amount: find(COLUMNS.amount),
+    type: find(COLUMNS.type),
+    status: find(COLUMNS.status),
+    balance: find(COLUMNS.balance),
     id: find(idTitle),
   }
 }
@@ -89,7 +118,7 @@ function readRow(row: SheetRow, columns: Columns): Movement | UnreadableRow {
   // A spreadsheet keeps about 15 digits of a number, so longer ids could become equal
   if (externalId === '' || (typeof cells.get(columns.id) === 'number' && !Number.isSafeInteger(number('id')))) return { line, reason: 'The ID is missing or not exact', text: content }
   const balanceAfter = amountFromNumber(number('balance'))
-  if (balanceAfter === null && text('balance') !== '') return { line, reason: `${HEADERS.balance} is not a number of whole cents`, text: content }
+  if (balanceAfter === null && text('balance') !== '') return { line, reason: `${COLUMNS.balance} is not a number of whole cents`, text: content }
   return {
     line,
     date,
@@ -111,4 +140,28 @@ function readRow(row: SheetRow, columns: Columns): Movement | UnreadableRow {
  */
 function removeEmoji(label: string): string {
   return label.replace(/^\P{Script=Latin}+/u, '') || label
+}
+
+/**
+ * Finds the first and the last balance. Satispay writes the balance after most of the movements, so the check goes from the oldest to the newest that has it. Some neighbors are swapped in the file: if they are the first two or the last two, the difference is not zero even if nothing is wrong.
+ * @param rows - Rows of a file, with the movements from newest to oldest.
+ */
+function readBalance(rows: ImportedRows): BalanceFacts | null {
+  const { movements } = rows
+  const newest = movements.findIndex(({ balanceAfter }) => balanceAfter !== null)
+  const oldest = movements.findLastIndex(({ balanceAfter }) => balanceAfter !== null)
+  const closing = movements[newest]?.balanceAfter ?? null
+  const firstBalance = movements[oldest]?.balanceAfter ?? null
+  if (closing === null || firstBalance === null) return null
+  // A cancelled movement never changed the balance, while one in progress already did
+  const amounts = movements.slice(newest, oldest + 1).map(({ status, amount }) => (STATUSES.get(status) === 'cancelled' ? 0 : amount))
+  return { opening: firstBalance - (amounts.at(-1) ?? 0), closing, amounts }
+}
+
+/**
+ * Recognizes the transfers with the bank, by their type.
+ * @param movement - Any movement of Satispay.
+ */
+function findOwnTransfer(movement: Movement): OwnTransfer | null {
+  return OWN_TRANSFERS.get(movement.type) ?? null
 }

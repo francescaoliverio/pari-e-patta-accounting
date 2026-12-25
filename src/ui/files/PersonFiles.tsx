@@ -1,9 +1,10 @@
 import { checkBalance } from '../../core/balance.ts'
 import type { Person, SourceFile } from '../../core/movement.ts'
 import { findCoverage } from '../../core/period.ts'
+import { SOURCE_IDS, SOURCES } from '../../core/sources/sources.ts'
 import { Icon } from '../controls/icons/Icon.tsx'
 import { Tag } from '../controls/Tag.tsx'
-import { showAmount, showCount, showDay } from '../labels.ts'
+import { showAmount, showCount, showDay, SOURCE_NAMES } from '../labels.ts'
 import styles from './PersonFiles.module.css'
 import type { RefusedFile } from './useFileActions.ts'
 
@@ -28,7 +29,7 @@ export function PersonFiles({ holder, names, files, shared, refused, onImport }:
         <input
           type="file"
           multiple
-          accept=".csv,.xlsx"
+          accept={SOURCE_IDS.map((source) => SOURCES[source].fileType).join()}
           aria-label={`Add bank files of ${name}`}
           onChange={(event) => {
             onImport([...(event.currentTarget.files ?? [])], holder)
@@ -37,7 +38,7 @@ export function PersonFiles({ holder, names, files, shared, refused, onImport }:
           }}
         />
         <Icon name="upload" size={28} />
-        <span>Drop ING and Satispay files here, or choose them</span>
+        <span>Drop {SOURCE_NAMES} files here, or choose them</span>
       </label>
       <ul>
         {files.map((file) => (

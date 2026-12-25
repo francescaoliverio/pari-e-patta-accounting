@@ -1,7 +1,7 @@
 import { findDuplicates } from './duplicates.ts'
 import { EMPTY_EDIT } from './edits.ts'
 import { findExclusion, type ExclusionReason } from './exclusions.ts'
-import { isKnownKind, isKnownStatus } from './kinds.ts'
+import { findStatus, isKnownKind } from './kinds.ts'
 import { listRows, type FileRow } from './movement.ts'
 import { createNameFinder, isRecognized, normalizeTexts, type NameEntry } from './names.ts'
 import type { Answers, Row, RowState } from './row.ts'
@@ -111,7 +111,7 @@ function answerRow(row: FileRow, edit: Edit, name: string, entry: NameEntry | nu
  * @param entry - What is known about its name.
  */
 function hasRuleForType(row: FileRow, entry: NameEntry | null): boolean {
-  if (!entry || !isKnownStatus(row)) return false
+  if (!entry || findStatus(row) === null) return false
   const texts = normalizeTexts(row.movement)
   return entry.recognizedBy.some((recognition) => recognition.in === 'type' && isRecognized(texts, recognition))
 }

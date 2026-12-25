@@ -1,6 +1,6 @@
-import { readIngExport } from '../../src/core/ing.ts'
+import { readIngExport } from '../../src/core/sources/ing.ts'
 import { listRows, type FileRow, type Movement, type Person, type SourceFile } from '../../src/core/movement.ts'
-import { readSatispayExport } from '../../src/core/satispay.ts'
+import { readSatispayExport } from '../../src/core/sources/satispay.ts'
 import { toIngExport } from './ing.ts'
 import type { InventedMovement } from './movements.ts'
 import { toSatispayTable, toSheetRows } from './satispay.ts'

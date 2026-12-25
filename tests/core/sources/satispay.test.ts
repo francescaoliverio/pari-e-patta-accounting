@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { FileError } from '../../src/core/file-error.ts'
-import { readSatispayExport } from '../../src/core/satispay.ts'
-import { inventMovements } from '../support/movements.ts'
-import { createRandom } from '../support/random.ts'
-import { SATISPAY_HEADER, satispayCents, toSatispayTable, toSheetRows, type Table } from '../support/satispay.ts'
+import { FileError } from '../../../src/core/file-error.ts'
+import { readSatispayExport } from '../../../src/core/sources/satispay.ts'
+import { inventMovements } from '../../support/movements.ts'
+import { createRandom } from '../../support/random.ts'
+import { SATISPAY_HEADER, satispayCents, toSatispayTable, toSheetRows, type Table } from '../../support/satispay.ts'
 
 const ROW = [46_054.75, 'Bar Turin', 'dinner', -12.34, '🏬 a un Negozio', '✅ Approvato', 100, 87.66, 'id-1']
 

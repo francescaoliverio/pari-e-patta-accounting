@@ -1,9 +1,14 @@
-import { parseDay } from './day.ts'
-import { FileError } from './file-error.ts'
-import { parseAmount } from './money.ts'
-import type { BalanceRow, ImportedRows, Movement, UnreadableRow } from './movement.ts'
+import { parseDay } from '../day.ts'
+import { FileError } from '../file-error.ts'
+import { parseAmount } from '../money.ts'
+import type { BalanceRow, ImportedRows, Movement, UnreadableRow } from '../movement.ts'
+import { normalizeText } from '../text.ts'
+import type { BalanceFacts, OwnTransfer, SourceFacts } from './source.ts'
 
-const HEADER = 'DATA CONTABILE;DATA VALUTA;USCITE;ENTRATE;CAUSALE;DESCRIZIONE OPERAZIONE'
+/** Columns of the export, in their order. */
+const COLUMNS = ['DATA CONTABILE', 'DATA VALUTA', 'USCITE', 'ENTRATE', 'CAUSALE', 'DESCRIZIONE OPERAZIONE'] as const
+
+const HEADER = COLUMNS.join(';')
 
 const BALANCE_KINDS = new Map<string, BalanceRow['kind']>([
   ['Saldo iniziale', 'opening'],
@@ -21,6 +26,20 @@ const NAME_PATTERNS = new Map([
   ['Accredito Stipendio/Pensione', INCOMING_TRANSFER],
   ['Addebito Diretto', /Creditor id\. \S+ (?<name>.*?)\bId Mandato/],
 ])
+
+/** Transfers from other people, or from oneself. */
+const INCOMING_TRANSFERS = new Set(['Accredito Bonifico', 'Accredito Bonifico Estero'])
+
+export const ING: SourceFacts = {
+  label: 'ING',
+  fileType: '.csv',
+  types: new Set([...INCOMING_TRANSFERS, 'Pagamento Carta', 'Bonifico In Uscita', 'Accredito Stipendio/Pensione', 'Addebito Diretto', 'Giroconto']),
+  personTypes: new Set([...INCOMING_TRANSFERS, 'Bonifico In Uscita']),
+  statuses: new Map([[null, 'approved']]),
+  hasIds: false,
+  findOwnTransfer,
+  readBalance,
+}
 
 /**
  * Tells whether a text is an ING export, from its first line.
@@ -111,4 +130,26 @@ function findName(type: string, description: string): string {
  */
 function findNote(description: string): string {
   return /(?:^| )Note:(?<note>.*)$/.exec(description)?.groups?.['note']?.trim() ?? ''
+}
+
+/**
+ * Finds the two balances, that ING writes in their own rows.
+ * @param rows - Rows of a file, with at most one balance of each kind.
+ */
+function readBalance(rows: ImportedRows): BalanceFacts | null {
+  const { balanceRows, movements } = rows
+  const opening = balanceRows.find(({ kind }) => kind === 'opening')
+  const closing = balanceRows.find(({ kind }) => kind === 'closing')
+  return opening && closing ? { opening: opening.amount, closing: closing.amount, amounts: movements.map(({ amount }) => amount) } : null
+}
+
+/**
+ * Recognizes the transfers with Satispay, by who sends or receives the money.
+ * @param movement - Any movement of ING.
+ */
+function findOwnTransfer(movement: Movement): OwnTransfer | null {
+  const { type, name, description } = movement
+  const isTopUp = type === 'Addebito Diretto' && normalizeText(name) === 'satispay europe s.a.' && normalizeText(description).includes("ricarica dell'app satispay")
+  if (isTopUp) return 'top-up'
+  return INCOMING_TRANSFERS.has(type) && /^satispay\b/.test(normalizeText(name)) ? 'withdrawal' : null
 }

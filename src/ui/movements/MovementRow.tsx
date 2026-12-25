@@ -9,7 +9,8 @@ import { IconButton } from '../controls/IconButton.tsx'
 import { Icon } from '../controls/icons/Icon.tsx'
 import { CategoryOptions, OwnerOptions } from '../controls/Options.tsx'
 import { TextField } from '../controls/TextField.tsx'
-import { describeRow, REASON_LABELS, showAmount, showDay, SOURCE_LABELS } from '../labels.ts'
+import { SOURCES } from '../../core/sources/sources.ts'
+import { describeRow, REASON_LABELS, showAmount, showDay } from '../labels.ts'
 import { useLetters } from '../letters.ts'
 import styles from './MovementsTable.module.css'
 import { rowElementId } from './useFocusRescue.ts'
@@ -84,7 +85,7 @@ function FileCells({ row }: { row: Row }) {
         )}
       </th>
       <td>{letters[file.holder]}</td>
-      <td>{SOURCE_LABELS[file.source]}</td>
+      <td>{SOURCES[file.source].label}</td>
     </>
   )
 }

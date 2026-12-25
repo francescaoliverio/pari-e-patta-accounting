@@ -1,14 +1,15 @@
 import { formatDay } from '../core/day.ts'
 import type { ExclusionReason } from '../core/exclusions.ts'
-import type { Source } from '../core/movement.ts'
 import { findEntry, type Default, type Recognition } from '../core/names.ts'
 import { OWNERS, type Letters } from '../core/owner.ts'
 import type { Session } from '../core/session.ts'
+import { SOURCE_IDS, SOURCES } from '../core/sources/sources.ts'
 import type { SaveState } from './session-store.ts'
 import type { Row, RowState } from '../core/row.ts'
 import type { Group, View } from '../core/view.ts'
 
-export const SOURCE_LABELS: Record<Source, string> = { ing: 'ING', satispay: 'Satispay' }
+/** All the sources in one text, such as `ING and Satispay`. */
+export const SOURCE_NAMES = new Intl.ListFormat('en').format(SOURCE_IDS.map((source) => SOURCES[source].label))
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: 'Saved in this browser',

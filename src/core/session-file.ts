@@ -9,6 +9,7 @@ import { createOwnerReader, type Letters } from './owner.ts'
 import { addExclusions } from './session-names.ts'
 import type { Edit, Session, SessionHistory } from './session.ts'
 import { EMPTY_SETTINGS, readOldExclusions, readOldSettings, readSettings, writeSettings, type Settings } from './settings.ts'
+import { SOURCE_IDS, SOURCES } from './sources/sources.ts'
 import { canSplit, partId, type Splits } from './splits.ts'
 import { normalizeText } from './text.ts'
 
@@ -150,9 +151,10 @@ function readFile(value: unknown, path: string, letters: Letters): SourceFile {
   const movements = readList(file['movements'], `${path}.movements`, readMovement)
   const balanceRows = readList(file['balanceRows'], `${path}.balanceRows`, readBalanceRow)
   const unreadable = readList(file['unreadable'], `${path}.unreadable`, readUnreadableRow)
-  const source = readChoice(file['source'], `${path}.source`, ['ing', 'satispay'])
+  const source = readChoice(file['source'], `${path}.source`, SOURCE_IDS)
   // Without them a payment that was cancelled or is in two files would look like a good one
-  if (source === 'satispay' && movements.some(({ status, externalId }) => status === null || externalId === null)) throw new FileError(`${path} has Satispay movements without status or ID`)
+  if (SOURCES[source].hasIds && movements.some(({ status, externalId }) => status === null || externalId === null))
+    throw new FileError(`${path} has ${SOURCES[source].label} movements without status or ID`)
   const rows = [...movements, ...balanceRows, ...unreadable]
   if (new Set(rows.map(({ line }) => line)).size < rows.length) throw new FileError(`${path} has the same line twice`)
   return {

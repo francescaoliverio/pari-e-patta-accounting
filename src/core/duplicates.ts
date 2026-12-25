@@ -1,4 +1,4 @@
-import { isApproved, isWaitingOrCancelled } from './kinds.ts'
+import { findStatus } from './kinds.ts'
 import type { FileRow, SourceFile } from './movement.ts'
 
 /** Part of the movements that two files must share to be the same export. Two people can have a few identical rows, never half of them. */
@@ -24,8 +24,8 @@ export function findDuplicates(rows: readonly FileRow[]): Map<string, string> {
 export function chooseCopy(copies: readonly FileRow[]): FileRow | undefined {
   // A payment can be waiting in an old file and approved in a newer one: the approved row is the one that counts.
   // One that was waiting can also be cancelled later. A status never seen before comes first, because the user must see it
-  const unknown = copies.find((copy) => !isApproved(copy) && !isWaitingOrCancelled(copy))
-  return unknown ?? copies.find(isApproved) ?? copies.find(({ movement }) => movement.status === 'Annullato') ?? copies[0]
+  const unknown = copies.find((copy) => findStatus(copy) === null)
+  return unknown ?? copies.find((copy) => findStatus(copy) === 'approved') ?? copies.find((copy) => findStatus(copy) === 'cancelled') ?? copies[0]
 }
 
 /**
@@ -71,7 +71,6 @@ export function findSharedFiles(files: readonly SourceFile[]): [SourceFile, Sour
  * @param row - Movement with its file.
  */
 function describeContent(row: Pick<FileRow, 'file' | 'movement'>): string {
-  const { file, movement } = row
-  const { externalId, date, bookedOn, amount, type, description } = movement
-  return JSON.stringify(file.source === 'satispay' ? externalId : [date, bookedOn, amount, type, description])
+  const { externalId, date, bookedOn, amount, type, description } = row.movement
+  return JSON.stringify(externalId ?? [date, bookedOn, amount, type, description])
 }

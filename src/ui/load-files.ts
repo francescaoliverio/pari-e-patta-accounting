@@ -11,7 +11,7 @@ import { decodeText } from '../files/text.ts'
 export type Loaded<Content> = { content: Content } | { problems: string[] }
 
 /**
- * Reads an export of ING or Satispay.
+ * Reads an export of one of the sources.
  * @param file - File chosen by the user.
  */
 export function loadBankFile(file: File): Promise<Loaded<ImportedRows & { source: Source }>> {

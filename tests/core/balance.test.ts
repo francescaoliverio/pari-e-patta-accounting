@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkBalance } from '../../src/core/balance.ts'
-import { readIngExport } from '../../src/core/ing.ts'
+import { readIngExport } from '../../src/core/sources/ing.ts'
 import fixture from '../fixtures/ing.csv?raw'
 import { importIng, importSatispay, ingFile, satispayFile } from '../support/files.ts'
 import { inventMovements } from '../support/movements.ts'

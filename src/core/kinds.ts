@@ -1,34 +1,14 @@
 import type { FileRow } from './movement.ts'
-import { normalizeText } from './text.ts'
-
-/** Transfers from other people, or from oneself. */
-const ING_INCOMING_TRANSFERS = new Set(['Accredito Bonifico', 'Accredito Bonifico Estero'])
-
-const ING_TYPES = new Set([...ING_INCOMING_TRANSFERS, 'Pagamento Carta', 'Bonifico In Uscita', 'Accredito Stipendio/Pensione', 'Addebito Diretto', 'Giroconto'])
-
-const SATISPAY_PERSON_TYPES = new Set(['a una Persona', 'da una Persona'])
-
-/** Types that can be an expense or an income. The others, such as savings, are for the user or for a rule to judge. */
-const SATISPAY_TYPES = new Set([...SATISPAY_PERSON_TYPES, 'a un Negozio', 'Rimborso', 'PagoPA', 'Carta Regalo', 'Regalo Ricevuto'])
-
-/** `null` is the status of ING, which has none. */
-const FINAL_STATUSES = new Set([null, 'Approvato'])
-const WAITING_OR_CANCELLED = new Set<string | null>(['In corso', 'Annullato'])
+import type { OwnTransfer, Status } from './sources/source.ts'
+import { SOURCES } from './sources/sources.ts'
 
 /**
- * Tells whether the money really moved.
+ * Says whether the money of a movement really moved. Returns `null` for a status never seen before.
  * @param row - Movement of any source.
  */
-export function isApproved(row: FileRow): boolean {
-  return FINAL_STATUSES.has(row.movement.status)
-}
-
-/**
- * Tells whether the movement is waiting or was cancelled. An unknown status is neither this nor approved.
- * @param row - Movement of any source.
- */
-export function isWaitingOrCancelled(row: FileRow): boolean {
-  return WAITING_OR_CANCELLED.has(row.movement.status)
+export function findStatus(row: FileRow): Status | null {
+  const { file, movement } = row
+  return SOURCES[file.source].statuses.get(movement.status) ?? null
 }
 
 /**
@@ -36,16 +16,7 @@ export function isWaitingOrCancelled(row: FileRow): boolean {
  * @param row - Movement of any source.
  */
 export function isKnownKind(row: FileRow): boolean {
-  const types = row.file.source === 'ing' ? ING_TYPES : SATISPAY_TYPES
-  return types.has(row.movement.type) && isKnownStatus(row)
-}
-
-/**
- * Tells whether the app knows what the status means.
- * @param row - Movement of any source.
- */
-export function isKnownStatus(row: FileRow): boolean {
-  return isApproved(row) || isWaitingOrCancelled(row)
+  return SOURCES[row.file.source].types.has(row.movement.type) && findStatus(row) !== null
 }
 
 /**
@@ -53,29 +24,15 @@ export function isKnownStatus(row: FileRow): boolean {
  * @param row - Movement of any source.
  */
 export function isPersonTransfer(row: FileRow): boolean {
-  const { type } = row.movement
-  return row.file.source === 'ing' ? type === 'Bonifico In Uscita' || ING_INCOMING_TRANSFERS.has(type) : SATISPAY_PERSON_TYPES.has(type)
+  const { file, movement } = row
+  return SOURCES[file.source].personTypes.has(movement.type)
 }
 
 /**
- * Tells whether the bank sent money to Satispay.
+ * Says which transfer between the two accounts of the same person a movement is, or `null`.
  * @param row - Movement of any source.
  */
-export function isTopUpFromBank(row: FileRow): boolean {
+export function findOwnTransfer(row: FileRow): OwnTransfer | null {
   const { file, movement } = row
-  return (
-    file.source === 'ing' &&
-    movement.type === 'Addebito Diretto' &&
-    normalizeText(movement.name) === 'satispay europe s.a.' &&
-    normalizeText(movement.description).includes("ricarica dell'app satispay")
-  )
-}
-
-/**
- * Tells whether the bank received money from Satispay.
- * @param row - Movement of any source.
- */
-export function isWithdrawalToBank(row: FileRow): boolean {
-  const { file, movement } = row
-  return file.source === 'ing' && ING_INCOMING_TRANSFERS.has(movement.type) && /^satispay\b/.test(normalizeText(movement.name))
+  return SOURCES[file.source].findOwnTransfer(movement)
 }

@@ -1,4 +1,4 @@
-import { isKnownKind, isPersonTransfer, isWaitingOrCancelled } from './kinds.ts'
+import { findStatus, isKnownKind, isPersonTransfer } from './kinds.ts'
 import type { FileRow } from './movement.ts'
 import { normalizeText } from './text.ts'
 
@@ -13,7 +13,8 @@ export const EXCLUSION_REASONS = ['duplicate', 'not-approved', 'between-us', 'by
  * @param people - Names of the two people, as the banks write them.
  */
 export function findExclusion(row: FileRow, people: readonly string[]): Extract<ExclusionReason, 'not-approved' | 'between-us'> | null {
-  if (isWaitingOrCancelled(row)) return 'not-approved'
+  const status = findStatus(row)
+  if (status === 'waiting' || status === 'cancelled') return 'not-approved'
   // Something never seen before is for the user to judge
   if (!isKnownKind(row) || !isPersonTransfer(row)) return null
   return people.some((name) => isSameName(name, row.movement.name)) ? 'between-us' : null

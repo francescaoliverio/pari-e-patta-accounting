@@ -5,7 +5,8 @@ import type { Letters } from '../../core/owner.ts'
 import type { Row } from '../../core/row.ts'
 import { findUnmatchedTransfers } from '../../core/transfers.ts'
 import { Icon } from '../controls/icons/Icon.tsx'
-import { showAmount, showCount, showDay, SOURCE_LABELS } from '../labels.ts'
+import { SOURCE_IDS, SOURCES } from '../../core/sources/sources.ts'
+import { showAmount, showCount, showDay } from '../labels.ts'
 import { useLetters } from '../letters.ts'
 import styles from './BalanceChecks.module.css'
 
@@ -80,7 +81,7 @@ function Balances({ checks }: { checks: readonly Check[] }) {
             return (
               <tr key={id}>
                 <th scope="row">
-                  {letters[holder]} {SOURCE_LABELS[source]}
+                  {letters[holder]} {SOURCES[source].label}
                   {!isAlone && <span className={styles.more}>{name}</span>}
                 </th>
                 {balance ? (
@@ -136,7 +137,7 @@ function Unreadable({ files }: { files: readonly SourceFile[] }) {
   )
 }
 
-/** Transfers between bank and Satispay with only one side in the files. */
+/** Transfers between the accounts of the same person with only one side in the files. */
 function Unmatched({ rows, files }: { rows: readonly Row[]; files: readonly SourceFile[] }) {
   const letters = useLetters()
   const unmatched = useMemo(
@@ -162,7 +163,8 @@ function Unmatched({ rows, files }: { rows: readonly Row[]; files: readonly Sour
 
 /** Says where the money of a transfer went, and which side is missing. */
 function describeTransfer({ file, movement }: FileRow, letters: Letters): string {
-  const isToSatispay = file.source === 'ing' ? movement.amount < 0 : movement.amount > 0
-  const other = SOURCE_LABELS[file.source === 'ing' ? 'satispay' : 'ing']
-  return `${showDay(movement.date)}, ${letters[file.holder]}, ${isToSatispay ? 'bank to Satispay' : 'Satispay to bank'}, ${showAmount(Math.abs(movement.amount))}. The ${other} side is not in the files.`
+  const { label } = SOURCES[file.source]
+  const others = SOURCE_IDS.filter((source) => source !== file.source).map((source) => SOURCES[source].label)
+  const [from, to] = movement.amount < 0 ? [label, others.join(' or ')] : [others.join(' or '), label]
+  return `${showDay(movement.date)}, ${letters[file.holder]}, from ${from} to ${to}, ${showAmount(Math.abs(movement.amount))}. The ${others.join(' or ')} side is not in the files.`
 }

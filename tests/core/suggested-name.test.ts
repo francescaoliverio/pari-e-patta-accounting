@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RECOMMENDED_CLEANING } from '../../src/core/recommended.ts'
+import { RECOMMENDED_CLEANING } from '../../src/core/sources/recommended.ts'
 import { createNameCleaner } from '../../src/core/suggested-name.ts'
 
 const suggestName = createNameCleaner(RECOMMENDED_CLEANING)

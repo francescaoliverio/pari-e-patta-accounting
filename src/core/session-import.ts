@@ -1,6 +1,6 @@
 import { chooseCopy, groupCopies } from './duplicates.ts'
 import { EMPTY_EDIT, isSameEdit } from './edits.ts'
-import { isApproved } from './kinds.ts'
+import { findStatus } from './kinds.ts'
 import { listRows, type FileRow, type SourceFile } from './movement.ts'
 import type { Edit, Session } from './session.ts'
 import { canSplit, partId } from './splits.ts'
@@ -47,7 +47,7 @@ function moveDecisions(decisions: Decisions, group: NewCopies): void {
     return
   }
   if (kept === previous) return
-  const canStayLocked = isApproved(kept) && previous.movement.amount === kept.movement.amount
+  const canStayLocked = findStatus(kept) === 'approved' && previous.movement.amount === kept.movement.amount
   replaceDecisions(
     decisions,
     previous,

@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { formatDay, parseTypedDay } from '../../core/day.ts'
-import { SOURCE_LABELS, STATE_LABELS } from '../labels.ts'
+import { SOURCE_IDS, SOURCES } from '../../core/sources/sources.ts'
+import { STATE_LABELS } from '../labels.ts'
 import { useLetters } from '../letters.ts'
 import { OWNERS, PEOPLE } from '../../core/owner.ts'
 import { fillPeriod, isInOrder, WHOLE_PERIOD, type Period } from '../../core/period.ts'
@@ -71,13 +72,7 @@ export function Filters({ rows, view, chooseView, period, coverage, choosePeriod
       </Slice>
       <Slice title="Account of">{makeOptions('holder', [['all', 'All'], ...PEOPLE.map((person) => [person, letters[person]] as const)])}</Slice>
       <Slice title="For">{makeOptions('owner', [['all', 'All'], ...OWNERS.map((owner) => [owner, letters[owner]] as const)])}</Slice>
-      <Slice title="Source">
-        {makeOptions('source', [
-          ['all', 'All'],
-          ['ing', SOURCE_LABELS.ing],
-          ['satispay', SOURCE_LABELS.satispay],
-        ])}
-      </Slice>
+      <Slice title="Source">{makeOptions('source', [['all', 'All'], ...SOURCE_IDS.map((source) => [source, SOURCES[source].label] as const)])}</Slice>
     </aside>
   )
 }
