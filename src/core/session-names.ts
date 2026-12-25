@@ -1,8 +1,9 @@
 import { EMPTY_EDIT } from './edits.ts'
 import { areSameRules, createNameFinder, findEntry, isSameRecognition, joinRecognitions, toRule, withoutTexts, type Default, type NameEntry, type NameRule, type Recognition } from './names.ts'
-import type { Answers, Row } from './row.ts'
+import { listRows } from './movement.ts'
+import type { Row } from './row.ts'
 import { listSessionRows } from './session-rows.ts'
-import type { Session } from './session.ts'
+import type { Edit, Session } from './session.ts'
 import { isSameText, normalizeText } from './text.ts'
 
 const NO_DEFAULT: Default = { category: null, owner: null, exclude: false }
@@ -15,6 +16,29 @@ const NO_DEFAULT: Default = { category: null, owner: null, exclude: false }
  */
 function findUsedName(session: Session, rows: readonly Row[], typed: string): string | null {
   return findEntry(session.names, typed)?.name ?? rows.find(({ answers }) => answers.name !== '' && isSameText(answers.name, typed))?.answers.name ?? null
+}
+
+/**
+ * Gives the name that a group or a movement gets when the user writes a text: the one already in use, or the text without extra spaces.
+ * @param session - Current session.
+ * @param typed - Name written by the user.
+ */
+export function resolveName(session: Session, typed: string): { name: string; isUsed: boolean } {
+  const used = findUsedName(session, listSessionRows(session), typed)
+  return { name: used ?? tidyName(typed), isUsed: used !== null }
+}
+
+/**
+ * Counts the movements that a text would take, if it were added to a name. The ones with a name of their own, or with a text that wins over this one, stay where they are.
+ * @param session - Current session.
+ * @param text - Text to recognize.
+ */
+export function countTaken(session: Session, text: Recognition): number {
+  const recognition = { ...text, text: normalizeText(text.text) }
+  if (recognition.text === '') return 0
+  const candidate: NameEntry = { name: '', ...NO_DEFAULT, recognizedBy: [recognition], saved: [] }
+  const find = createNameFinder([...session.names.map((entry) => withoutTexts(entry, [recognition])), candidate])
+  return listRows(session.files).filter(({ id, movement }) => !session.edits[id]?.name && find(movement.name) === candidate).length
 }
 
 /**
@@ -35,7 +59,7 @@ export function renameGroup(session: Session, from: string, to: string): Session
   const old = getEntry(session.names, from)
   const joined = used === null ? { ...old, name } : joinEntries(getEntry(session.names, used), old)
   const entry = { ...joined, recognizedBy: joinRecognitions(joined.recognizedBy, learned) }
-  return keepAnswers(session, { ...session, edits, names: replaceEntries(session.names, [from, name], entry) })
+  return keepAnswers(session, { ...session, edits, names: replaceEntries(session.names, [from, name], entry) }, true)
 }
 
 /**
@@ -74,7 +98,7 @@ function renameRows(session: Session, group: readonly Row[], name: string): { ed
  * @param text - Text to recognize from now on.
  */
 export function nameRows(session: Session, ids: readonly string[], typed: string, text: Recognition | null): Session {
-  const name = findUsedName(session, listSessionRows(session), typed) ?? tidyName(typed)
+  const { name } = resolveName(session, typed)
   if (name === '') return session
   const taught = text ? addText(session, name, text) : session
   const chosen = new Set(ids)
@@ -86,7 +110,7 @@ export function nameRows(session: Session, ids: readonly string[], typed: string
     edits[row.id] = { ...(edits[row.id] ?? EMPTY_EDIT), name }
     hasChanged = true
   }
-  return hasChanged ? keepAnswers(session, { ...taught, edits }) : session
+  return hasChanged ? keepAnswers(session, { ...taught, edits }, true) : session
 }
 
 /**
@@ -210,25 +234,36 @@ function replaceEntries(names: readonly NameEntry[], replaced: readonly string[]
  * Makes sure that a change of names or defaults never empties an answer, and that a movement that goes to another name keeps the answers it had.
  * @param before - Session before the change.
  * @param after - Session after the change.
+ * @param isNaming - The user gave the movements another name: the ones that the old name excluded stay excluded.
  */
-function keepAnswers(before: Session, after: Session): Session {
-  const now = new Map(listSessionRows(after).map((row) => [row.id, row.answers]))
-  const kept = listSessionRows(before).flatMap(({ id, isLocked, answers }) => {
-    const next = now.get(id)
-    const lost = next && !isLocked ? findLostAnswers(answers, next) : {}
-    return Object.keys(lost).length > 0 ? [[id, { ...(after.edits[id] ?? EMPTY_EDIT), ...lost }]] : []
+function keepAnswers(before: Session, after: Session, isNaming = false): Session {
+  const now = new Map(listSessionRows(after).map((row) => [row.id, row]))
+  const kept = listSessionRows(before).flatMap((row) => {
+    const next = now.get(row.id)
+    const lost = next && !row.isLocked ? { ...findLostAnswers(row, next), ...(isNaming && losesExclusion(row, next) && { exclusion: 'exclude' as const }) } : {}
+    return Object.keys(lost).length > 0 ? [[row.id, { ...(after.edits[row.id] ?? EMPTY_EDIT), ...lost }]] : []
   })
   return kept.length > 0 ? { ...after, edits: { ...after.edits, ...Object.fromEntries(kept) } } : after
 }
 
 /**
  * Finds the answers that a movement would lose.
- * @param before - Answers before the change.
- * @param after - Answers after the change.
+ * @param before - Movement before the change.
+ * @param after - The same movement after the change.
  */
-function findLostAnswers(before: Answers, after: Answers): Partial<Pick<Answers, 'category' | 'owner'>> {
-  const hasMoved = !isSameText(before.name, after.name)
-  const losesCategory = before.category !== '' && before.category !== after.category && (hasMoved || after.category === '')
-  const losesOwner = before.owner !== null && before.owner !== after.owner && (hasMoved || after.owner === null)
-  return { ...(losesCategory && { category: before.category }), ...(losesOwner && { owner: before.owner }) }
+function findLostAnswers(before: Row, after: Row): Partial<Pick<Edit, 'category' | 'owner'>> {
+  const { category, owner } = before.answers
+  const hasMoved = !isSameText(before.answers.name, after.answers.name)
+  const losesCategory = category !== '' && category !== after.answers.category && (hasMoved || after.answers.category === '')
+  const losesOwner = owner !== null && owner !== after.answers.owner && (hasMoved || after.answers.owner === null)
+  return { ...(losesCategory && { category }), ...(losesOwner && { owner }) }
+}
+
+/**
+ * Tells whether a movement would count only because it goes to another name, that does not exclude its movements.
+ * @param before - Movement before the change.
+ * @param after - The same movement after the change.
+ */
+function losesExclusion(before: Row, after: Row): boolean {
+  return before.reason === 'by-default' && after.reason === null && !isSameText(before.answers.name, after.answers.name)
 }

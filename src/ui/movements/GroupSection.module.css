@@ -1,0 +1,101 @@
+@layer components {
+  /* The rows are rectangles: without the clip, a selected one would come out of the round corner */
+  .group {
+    overflow: clip;
+    border-radius: var(--round-card);
+    background: var(--color-card);
+  }
+
+  /* What it is and how it is. When there is no room for both, the second goes to a new line as a whole */
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-6) var(--space-3) var(--space-3);
+  }
+
+  .what,
+  .how {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    /* On a phone the whole name is worth another line. On a wide page a long name is cut instead */
+    @media (width < 60rem) {
+      flex-wrap: wrap;
+    }
+  }
+
+  .what {
+    flex: 1 1 20rem;
+    min-inline-size: 0;
+  }
+
+  .how {
+    margin-inline-start: auto;
+  }
+
+  /* The buttons of the name, that stay together */
+  .tools {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  .toggle[aria-expanded='true'] svg {
+    rotate: 90deg;
+  }
+
+  .title {
+    padding-inline: var(--space-2);
+    font-size: var(--text-l);
+    overflow-wrap: anywhere;
+  }
+
+  /* Looks like a title. The whole free space is part of it, and shows that it can be written */
+  .name {
+    flex: 1 1 auto;
+    display: flex;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+
+    & input {
+      field-sizing: content;
+      min-inline-size: 4rem;
+      max-inline-size: 100%;
+      padding-inline: var(--space-2);
+      background: transparent;
+      color: var(--color-text-strong);
+      font-size: var(--text-l);
+      font-weight: 700;
+      text-overflow: ellipsis;
+
+      &:is(:hover, :focus) {
+        background: var(--color-field);
+      }
+    }
+  }
+
+  .progress {
+    min-inline-size: 2.5rem;
+    font-size: var(--text-s);
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .total {
+    min-inline-size: 6rem;
+    margin-inline-start: auto;
+    color: var(--color-text-strong);
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  /* Without this, Firefox versions that do not size a field by its text would show half of the names */
+  @supports not (field-sizing: content) {
+    .name input {
+      inline-size: 100%;
+    }
+  }
+}

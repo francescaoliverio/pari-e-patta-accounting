@@ -1,0 +1,38 @@
+@layer components {
+  .screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-6) var(--space-8);
+    padding: var(--space-6) var(--space-page) var(--space-8);
+
+    @media (width >= 60rem) {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .empty {
+    padding: var(--space-8) var(--space-4);
+  }
+
+  .nothing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-6);
+    padding: var(--space-8) var(--space-page);
+  }
+}

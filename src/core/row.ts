@@ -24,3 +24,18 @@ export type Row = FileRow & {
   /** The files disagree: in one the payment is cancelled. The user must exclude it or keep it. */
   isDisputed: boolean
 }
+
+/**
+ * Compares two versions of the same movement, to know whether what is on the page is still right.
+ * @param first - Movement before a change.
+ * @param second - Movement after it.
+ */
+export function isSameRow(first: Row, second: Row): boolean {
+  /** Lists what can change. The movement of a file never does, so it is always the same object. */
+  const list = ({ id, movement, amount, parts, state, reason, isLocked, isDisputed, answers }: Row) => {
+    const { name, category, owner, note } = answers
+    return [id, movement, amount, parts, state, reason, isLocked, isDisputed, name, category, owner, note]
+  }
+  const after = list(second)
+  return list(first).every((value, index) => value === after[index])
+}

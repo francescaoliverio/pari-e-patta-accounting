@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { dayFromSerial, formatDay, parseDay } from '../../src/core/day.ts'
+import { dayFromSerial, formatDay, parseDay, parseTypedDay } from '../../src/core/day.ts'
 
 describe('parseDay', () => {
   it.each([
@@ -13,6 +13,37 @@ describe('parseDay', () => {
 
   it.each(['31/02/2026', '29/02/2026', '00/01/2026', '01/13/2026', '2026-02-01', '1/2/2026', '01/02/26', '01/02/2026 10:00', 'x01/02/2026', ''])('refuses %j', (text) => {
     expect(parseDay(text)).toBeNull()
+  })
+})
+
+describe('parseTypedDay', () => {
+  const around = { from: Temporal.PlainDate.from('2025-11-15'), to: Temporal.PlainDate.from('2026-12-28') }
+
+  it.each([
+    ['20/12/2026', '2026-12-20'],
+    [' 1/2/2026 ', '2026-02-01'],
+    ['1.2.26', '2026-02-01'],
+    ['1-2-2024', '2024-02-01'],
+    ['1/2', '2026-02-01'],
+    // In December the last year is too late, and in November both are good
+    ['30/12', '2025-12-30'],
+    ['20/11', '2026-11-20'],
+  ])('reads %j as %s', (text, day) => {
+    expect(parseTypedDay(text, around)?.toString()).toBe(day)
+  })
+
+  it('takes the last year when the day is not in the files', () => {
+    const march = { from: Temporal.PlainDate.from('2026-03-01'), to: Temporal.PlainDate.from('2026-03-31') }
+    expect(parseTypedDay('1/4', march)?.toString()).toBe('2026-04-01')
+  })
+
+  it.each(['', '31/2', '31/02/2026', '20', '2026-12-20', '1/13', '1/2/026', '20/12/0026', '20/12/1926', 'x1/2'])('refuses %j', (text) => {
+    expect(parseTypedDay(text, around)).toBeNull()
+  })
+
+  it('needs the year when there are no movements', () => {
+    expect(parseTypedDay('1/2', { from: null, to: null })).toBeNull()
+    expect(parseTypedDay('1/2/2026', { from: null, to: null })?.toString()).toBe('2026-02-01')
   })
 })
 

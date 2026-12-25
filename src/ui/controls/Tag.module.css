@@ -11,6 +11,11 @@
     white-space: nowrap;
   }
 
+  /* All as wide as the longest state, so that they make a column */
+  .wide {
+    min-inline-size: 7rem;
+  }
+
   .review,
   .warning {
     background: var(--color-warning);

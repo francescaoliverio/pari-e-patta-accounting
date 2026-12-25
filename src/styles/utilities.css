@@ -55,16 +55,6 @@
   }
 }
 
-/* The trial page, until the real screens take its place */
-.trial {
-  padding: 0 var(--space-page) var(--space-page);
-
-  button {
-    padding: 0.25rem 0.75rem;
-    background: var(--color-field);
-  }
-}
-
 /* A page with only a few words */
 .notice {
   display: flex;
