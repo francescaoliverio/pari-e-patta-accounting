@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { checkBalance } from '../../core/balance.ts'
 import type { Person, SourceFile } from '../../core/movement.ts'
 import { findCoverage } from '../../core/period.ts'
 import { SOURCE_IDS, SOURCES } from '../../core/sources/sources.ts'
+import { IconButton } from '../controls/IconButton.tsx'
 import { Icon } from '../controls/icons/Icon.tsx'
 import { Tag } from '../controls/Tag.tsx'
 import { showAmount, showCount, showDay, SOURCE_NAMES } from '../labels.ts'
+import { FileHelp } from './FileHelp.tsx'
 import styles from './PersonFiles.module.css'
 import type { RefusedFile } from './useFileActions.ts'
 
@@ -22,9 +25,13 @@ type Props = {
 /** Area for the bank files of one person, with what was found in each one. */
 export function PersonFiles({ holder, names, files, shared, refused, onImport }: Props) {
   const name = names[holder]
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
   return (
     <section className={styles.person} aria-label={`Files of ${name}`}>
-      <h2 className={styles.letter}>{name}</h2>
+      <div className={styles.heading}>
+        <h2 className={styles.letter}>{name}</h2>
+        <IconButton icon="review" iconSize={24} label={`Which files to add for ${name}`} onClick={() => setIsHelpOpen(true)} />
+      </div>
       <label className={styles.drop}>
         <input
           type="file"
@@ -59,6 +66,7 @@ export function PersonFiles({ holder, names, files, shared, refused, onImport }:
           </li>
         ))}
       </ul>
+      {isHelpOpen && <FileHelp onClose={() => setIsHelpOpen(false)} />}
     </section>
   )
 }

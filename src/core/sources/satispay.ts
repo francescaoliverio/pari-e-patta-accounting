@@ -35,6 +35,17 @@ const OWN_TRANSFERS = new Map<string, OwnTransfer>([
 export const SATISPAY: SourceFacts = {
   label: 'Satispay',
   fileType: '.xlsx',
+  hint: `The movements are in the sheet “${SATISPAY_SHEET}”. The columns can be in any order, and the others do not matter.`,
+  example: [
+    { column: COLUMNS.date, value: '04/12/2026' },
+    { column: COLUMNS.name, value: 'Bar Turin' },
+    { column: COLUMNS.note, value: 'breakfast' },
+    { column: COLUMNS.amount, value: '-1,80' },
+    { column: COLUMNS.type, value: '🏬 a un Negozio' },
+    { column: COLUMNS.status, value: '✅ Approvato' },
+    { column: COLUMNS.balance, value: '48,20' },
+    { column: 'ID transazione', value: 'example-1' },
+  ],
   types: new Set([...PERSON_TYPES, 'a un Negozio', 'Rimborso', 'PagoPA', 'Carta Regalo', 'Regalo Ricevuto']),
   personTypes: new Set(PERSON_TYPES),
   statuses: STATUSES,

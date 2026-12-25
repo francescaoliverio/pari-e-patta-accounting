@@ -6,6 +6,9 @@ export type Status = 'approved' | 'waiting' | 'cancelled'
 /** Transfer between the bank and the other service of the same person: a top-up leaves the bank, a withdrawal goes back to it. */
 export type OwnTransfer = 'top-up' | 'withdrawal'
 
+/** A column of a file, with an invented value. */
+export type ExampleCell = { column: string; value: string }
+
 /** Two balances of a file, and the amounts that lead from one to the other. All in cents. */
 export type BalanceFacts = { opening: number; closing: number; amounts: readonly number[] }
 
@@ -15,6 +18,10 @@ export type SourceFacts = {
   label: string
   /** End of the name of its files, such as `.csv`. */
   fileType: string
+  /** How its file is made, for who wants to check that it is the right one. */
+  hint: string
+  /** One invented movement, as it is written in the file. */
+  example: readonly ExampleCell[]
   /** Types that are surely an expense or an income. The others are for the user or for a rule to judge. */
   types: ReadonlySet<string>
   /** Types of the transfers that can be to or from a person. */

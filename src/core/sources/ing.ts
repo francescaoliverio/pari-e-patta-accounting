@@ -30,9 +30,20 @@ const NAME_PATTERNS = new Map([
 /** Transfers from other people, or from oneself. */
 const INCOMING_TRANSFERS = new Set(['Accredito Bonifico', 'Accredito Bonifico Estero'])
 
+const EXAMPLE_VALUES: Record<(typeof COLUMNS)[number], string> = {
+  'DATA CONTABILE': '03/12/2026',
+  'DATA VALUTA': '01/12/2026',
+  USCITE: '-3,55',
+  ENTRATE: '',
+  CAUSALE: 'Pagamento Carta',
+  'DESCRIZIONE OPERAZIONE': 'Operazione carta ****0000 presso Bar Turin',
+}
+
 export const ING: SourceFacts = {
   label: 'ING',
   fileType: '.csv',
+  hint: 'The columns are separated by semicolons, in this order.',
+  example: COLUMNS.map((column) => ({ column, value: EXAMPLE_VALUES[column] })),
   types: new Set([...INCOMING_TRANSFERS, 'Pagamento Carta', 'Bonifico In Uscita', 'Accredito Stipendio/Pensione', 'Addebito Diretto', 'Giroconto']),
   personTypes: new Set([...INCOMING_TRANSFERS, 'Bonifico In Uscita']),
   statuses: new Map([[null, 'approved']]),
