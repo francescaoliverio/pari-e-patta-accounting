@@ -97,6 +97,22 @@ export function readSettings(value: unknown, current: Settings | null): Settings
 }
 
 /**
+ * Changes a part of the settings, with the same checks of a file.
+ * @param settings - Settings in use.
+ * @param changes - What the user wrote.
+ */
+export function editSettings(settings: Settings, changes: Partial<Settings>): { settings: Settings } | { problem: string } {
+  const next = { ...settings, ...changes }
+  if (Object.values(listLetters(next)).some((letter) => letter.trim() === '')) return { problem: 'A letter cannot be empty.' }
+  try {
+    return { settings: readSettings(writeSettings(next), null) }
+  } catch (error) {
+    if (!(error instanceof FileError)) throw error
+    return { problem: error.message }
+  }
+}
+
+/**
  * Checks the settings of the files made before the people had a letter: there, the letters are the keys.
  * @param value - Content of the JSON file.
  * @param current - Settings in use, to know who is who. `null` when the order is already the one of the app.
@@ -170,6 +186,6 @@ function checkSettings(settings: Settings): Settings {
   if (new Set(letters.map(normalizeText)).size < letters.length) throw new FileError(`The two people and both should have different letters: ${letters.join(', ')}`)
   const { always, onlyPositive } = settings.incomeCategories
   const repeated = new Set(always.map(normalizeText)).intersection(new Set(onlyPositive.map(normalizeText)))
-  if (repeated.size > 0) throw new FileError(`incomeCategories has the same category in both lists: ${[...repeated].join(', ')}`)
+  if (repeated.size > 0) throw new FileError(`The same category cannot be in both lists of the income: ${[...repeated].join(', ')}`)
   return settings
 }

@@ -7,7 +7,7 @@ import { WHOLE_PERIOD, type Period } from './period.ts'
 import { addRecommended } from './recommended.ts'
 import type { Row } from './row.ts'
 import { editRows, lockRows, splitMovement, unlockRows } from './session-edits.ts'
-import { addExclusions, addText, changeSettings, loadRules, nameRows, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
+import { addExclusions, addText, changeSettings, loadRules, nameRows, removeName, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
 import { EMPTY_SETTINGS, type Settings } from './settings.ts'
 import type { Splits } from './splits.ts'
 
@@ -49,6 +49,7 @@ export type SessionHistory = {
 type SessionChange =
   | { type: 'import'; file: Omit<SourceFile, 'id'> }
   | { type: 'loadConfig'; config: LoadedConfig }
+  | { type: 'changeSettings'; settings: Settings }
   /** Changes the given decisions of one or many movements, and keeps the others. Locked ones are left as they are. */
   | { type: 'edit'; ids: readonly string[]; changes: Partial<Omit<Edit, 'lock'>> }
   | { type: 'lock'; ids: readonly string[] }
@@ -56,6 +57,8 @@ type SessionChange =
   /** Splits a movement, or joins its parts when there are no other parts. */
   | { type: 'split'; movementId: string; others: readonly number[] }
   | NameChange
+  /** Changes a rule and saves it at once. The name is the one it has after the change. */
+  | { type: 'editRule'; name: string; change: NameChange }
 
 /** Changes of names, texts, defaults and saved rules. */
 type NameChange =
@@ -67,6 +70,8 @@ type NameChange =
   | { type: 'setDefault'; name: string; changes: Partial<Default> }
   | { type: 'saveNames'; names: readonly string[] }
   | { type: 'forgetName'; name: string }
+  /** Takes away a name with all that is known about it. */
+  | { type: 'removeName'; name: string }
 
 export type SessionAction =
   | SessionChange
@@ -146,11 +151,24 @@ function undo(history: SessionHistory): SessionHistory {
 function changeSession(session: Session, action: SessionChange): Session {
   if (action.type === 'import') return addFile(session, action.file)
   if (action.type === 'loadConfig') return loadConfig(session, action.config)
+  if (action.type === 'changeSettings') return changeSettings(session, action.settings)
   if (action.type === 'edit') return editRows(session, action.ids, action.changes)
   if (action.type === 'lock') return lockRows(session, action.ids)
   if (action.type === 'unlock') return unlockRows(session, action.ids)
   if (action.type === 'split') return splitMovement(session, action.movementId, action.others)
+  if (action.type === 'editRule') return editRule(session, action.name, action.change)
   return changeNames(session, action)
+}
+
+/**
+ * Changes a rule and saves it, as one step.
+ * @param session - Current session.
+ * @param name - Name of the rule after the change.
+ * @param change - What changes.
+ */
+function editRule(session: Session, name: string, change: NameChange): Session {
+  const next = changeNames(session, change)
+  return next === session ? session : saveNames(next, [name])
 }
 
 /**
@@ -166,7 +184,8 @@ function changeNames(session: Session, action: NameChange): Session {
   if (action.type === 'removeText') return removeText(session, action.name, action.text)
   if (action.type === 'setDefault') return setDefault(session, action.name, action.changes)
   if (action.type === 'saveNames') return saveNames(session, action.names)
-  return forgetName(session, action.name)
+  if (action.type === 'forgetName') return forgetName(session, action.name)
+  return removeName(session, action.name)
 }
 
 /**

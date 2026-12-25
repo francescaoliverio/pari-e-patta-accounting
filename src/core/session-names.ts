@@ -182,6 +182,16 @@ export function forgetName(session: Session, name: string): Session {
 }
 
 /**
+ * Takes away a name with its texts, its default and what is saved about it. The movements keep the answers they had, and the ones it excluded count again.
+ * @param session - Current session.
+ * @param name - Name to take away.
+ */
+export function removeName(session: Session, name: string): Session {
+  const names = session.names.filter((entry) => !isSameText(entry.name, name))
+  return names.length === session.names.length ? session : keepAnswers(session, { ...session, names })
+}
+
+/**
  * Adds the names of a rules file. For the names already in use the default of the file wins, and the texts of both are kept.
  * @param session - Current session.
  * @param rules - Content of the file.

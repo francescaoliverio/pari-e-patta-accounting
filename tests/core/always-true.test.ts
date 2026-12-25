@@ -88,6 +88,9 @@ function inventAction(random: Random, { session }: SessionHistory): SessionActio
     }),
     () => ({ type: 'saveNames', names: [name] }),
     () => ({ type: 'forgetName', name }),
+    () => ({ type: 'removeName', name }),
+    () => ({ type: 'editRule', name, change: { type: 'addText', name, text } }),
+    () => ({ type: 'changeSettings', settings: { ...SETTINGS, nameCleaning: random.pick([SETTINGS.nameCleaning, { keepAfter: [], remove: [] }, { keepAfter: [], remove: ['Turin'] }]) } }),
     () => load({ rules: RULES }),
     () => ({ type: 'addRecommended' }),
   ])()
