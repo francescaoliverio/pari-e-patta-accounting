@@ -5,7 +5,7 @@ import { inventMovements } from '../support/movements.ts'
 import { createRandom } from '../support/random.ts'
 import { SATISPAY_HEADER, satispayCents, toSatispayTable, toSheetRows, type Table } from '../support/satispay.ts'
 
-const ROW = [46_054.75, 'Bar Sport', 'cena', -12.34, '🏬 a un Negozio', '✅ Approvato', 100, 87.66, 'id-1']
+const ROW = [46_054.75, 'Bar Turin', 'dinner', -12.34, '🏬 a un Negozio', '✅ Approvato', 100, 87.66, 'id-1']
 
 /** Reads a sheet with the usual header and the given rows. */
 const readTable = (...rows: Table) => readSatispayExport(toSheetRows([SATISPAY_HEADER, ...rows]))
@@ -22,11 +22,11 @@ describe('readSatispayExport', () => {
         line: 2,
         date: Temporal.PlainDate.from('2026-02-01'),
         bookedOn: null,
-        name: 'Bar Sport',
+        name: 'Bar Turin',
         amount: -1234,
         type: 'a un Negozio',
         status: 'Approvato',
-        note: 'cena',
+        note: 'dinner',
         description: '',
         externalId: 'id-1',
         balanceAfter: 8766,
@@ -40,7 +40,7 @@ describe('readSatispayExport', () => {
     ['ℹ️  In corso', 'In corso'],
     ['👨‍👩‍👧 Annullato', 'Annullato'],
     ['Approvato', 'Approvato'],
-    ['Stato Nuovo', 'Stato Nuovo'],
+    ['New Status', 'New Status'],
     ['❓', '❓'],
     [null, ''],
   ])('reads the status %j as %j', (value, status) => {
@@ -71,7 +71,7 @@ describe('readSatispayExport', () => {
   ])('lists a row whose %s is %j as unreadable, with its line and its text', (column, value, reason) => {
     const { movements, unreadable } = readTable(ROW, rowWith(column, value))
     expect(movements).toHaveLength(1)
-    expect(unreadable).toEqual([{ line: 3, reason: expect.stringContaining(reason), text: expect.stringContaining('Bar Sport') }])
+    expect(unreadable).toEqual([{ line: 3, reason: expect.stringContaining(reason), text: expect.stringContaining('Bar Turin') }])
   })
 
   it('skips empty rows without changing the line numbers', () => {

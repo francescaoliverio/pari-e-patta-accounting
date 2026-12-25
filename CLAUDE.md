@@ -22,7 +22,7 @@ Client-side React and TypeScript web app for two people who share expenses. It r
 - Never copy real bank data (names, IBANs, movements, rules) into code, tests, docs or commits.
 - The pre-commit hook blocks data files, JSON included. Never add a data file to its list of allowed settings files.
 - Test files go in `tests/fixtures/`, with invented data that keeps the structure of the real exports.
-- Invented people always have women's names, such as Ada Neri and Bianca Rossi, in tests, docs and examples. Men are already overrepresented in tech.
+- Invented people always have women's names, such as Alice Black and Billie White, in tests, docs and examples. Men are already overrepresented in tech.
 
 ## Architecture
 
@@ -36,8 +36,8 @@ Client-side React and TypeScript web app for two people who share expenses. It r
 
 `npm run check` enforces formatting, lint and types: the config files are the reference, do not repeat them here. The rules below are not automated:
 
-- Everything in English. Italian appears only as data to recognize, such as `Pagamento Carta`.
-- JSDoc says what the code does now, not its history.
+- Everything in English, invented data included. Italian appears only as data to recognize, such as `Pagamento Carta`.
+- JSDoc says what the code does now, not its history. Comments are impersonal, never "we".
 - Every fixed bug gets a test.
 - Native HTML elements first. Keep the focus in place after an edit, announce changes, never show a state only with color.
 - UI copy is plain: no uppercase labels with wide letter spacing, no punchlines.

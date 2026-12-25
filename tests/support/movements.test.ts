@@ -25,7 +25,7 @@ describe('inventMovements', () => {
     const movements = inventMovements(createRandom(1), 1000)
     expect(movements.some(({ name }) => name.includes(';'))).toBe(true)
     expect(movements.some(({ note }) => note.includes(';'))).toBe(true)
-    expect(movements.filter(({ kind }) => kind === 'sent').map(({ name }) => name)).toContain('Ada Neri')
+    expect(movements.filter(({ kind }) => kind === 'sent').map(({ name }) => name)).toContain('Alice Black')
   })
 
   it('goes from the oldest day to the newest', () => {

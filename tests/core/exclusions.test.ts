@@ -3,7 +3,7 @@ import { findExclusion } from '../../src/core/exclusions.ts'
 import type { Movement } from '../../src/core/movement.ts'
 import { firstRow, ingFile, satispayFile } from '../support/files.ts'
 
-const OPTIONS = { names: ['Ada Neri', 'Bianca Rossi'], texts: ['affitto  casa'] }
+const OPTIONS = { names: ['Alice Black', 'Billie White'], texts: ['house  rent'] }
 
 /** Finds the reason for an ING movement. */
 const ing = (movement: Partial<Movement>, options = OPTIONS) => findExclusion(firstRow(ingFile([movement])), options)
@@ -22,7 +22,7 @@ describe('findExclusion', () => {
   it.each(['In corso', 'Annullato'])('excludes the status %s before any other reason', (status) => {
     expect(satispay({ status })).toBe('not-approved')
     expect(satispay({ status, type: 'Dalla Banca' })).toBe('not-approved')
-    expect(satispay({ status, type: 'Tipo Nuovo' })).toBe('not-approved')
+    expect(satispay({ status, type: 'New Type' })).toBe('not-approved')
   })
 
   it.each(['Dalla Banca', 'Verso la Banca', 'Deposito Risparmi', 'Prelievo Risparmi', 'Deposito Investimento', 'Prelievo Investimento', 'Cashback', 'Punti'])(
@@ -43,8 +43,8 @@ describe('findExclusion', () => {
 
   it('excludes the top-up of Satispay from the bank, but not other debits of Satispay', () => {
     expect(ing(TOP_UP)).toBe('internal')
-    expect(ing({ ...TOP_UP, description: 'Creditor id. X Satispay Europe S.A. Id Mandato 1 Altro' })).toBeNull()
-    expect(ing({ ...TOP_UP, name: 'Luce Chiara SPA' })).toBeNull()
+    expect(ing({ ...TOP_UP, description: 'Creditor id. X Satispay Europe S.A. Id Mandato 1 Other' })).toBeNull()
+    expect(ing({ ...TOP_UP, name: 'Bright Light SPA' })).toBeNull()
     expect(ing({ ...TOP_UP, type: 'Pagamento Carta' })).toBeNull()
     expect(ing({ ...TOP_UP, name: 'SATISPAY EUROPE S.A.', description: TOP_UP.description.toUpperCase() })).toBe('internal')
   })
@@ -52,10 +52,10 @@ describe('findExclusion', () => {
   it('excludes the transfer from Satispay to the bank', () => {
     expect(ing({ type: 'Accredito Bonifico', name: 'SATISPAY EUROPE S.A.', amount: 500 })).toBe('internal')
     expect(ing({ type: 'Accredito Bonifico', name: 'Satispay', amount: 500 })).toBe('internal')
-    expect(ing({ type: 'Accredito Bonifico', name: 'Satispayer Rossi', amount: 500 })).toBeNull()
+    expect(ing({ type: 'Accredito Bonifico', name: 'Satispayer White', amount: 500 })).toBeNull()
   })
 
-  it.each(['Ada Neri', 'NERI ADA', 'rossi  bianca'])('excludes transfers with %s', (name) => {
+  it.each(['Alice Black', 'BLACK ALICE', 'white  billie'])('excludes transfers with %s', (name) => {
     expect(ing({ type: 'Bonifico In Uscita', name })).toBe('between-us')
     expect(ing({ type: 'Accredito Bonifico', name })).toBe('between-us')
     expect(ing({ type: 'Accredito Bonifico Estero', name })).toBe('between-us')
@@ -64,23 +64,23 @@ describe('findExclusion', () => {
   })
 
   it.each([
-    ['Bonifico In Uscita', 'Ada Neri Rossi'],
-    ['Bonifico In Uscita', 'Ada'],
+    ['Bonifico In Uscita', 'Alice Black White'],
+    ['Bonifico In Uscita', 'Alice'],
     ['Bonifico In Uscita', ''],
-    ['Pagamento Carta', 'Ada Neri'],
-    ['Accredito Stipendio/Pensione', 'Ada Neri'],
+    ['Pagamento Carta', 'Alice Black'],
+    ['Accredito Stipendio/Pensione', 'Alice Black'],
   ])('leaves %s with the name "%s" in', (type, name) => {
     expect(ing({ type, name })).toBeNull()
   })
 
   it('excludes the chosen texts in name, note and description', () => {
-    expect(ing({ description: 'Bonifico AFFITTO CASA febbraio' })).toBe('excluded-text')
-    expect(satispay({ note: 'per affitto casa' })).toBe('excluded-text')
-    expect(satispay({ name: 'Affitto Casa Srl' })).toBe('excluded-text')
-    expect(satispay({ note: 'affitto' })).toBeNull()
-    expect(ing({ type: 'Giroconto', description: 'affitto casa' })).toBe('excluded-text')
-    expect(ing({ type: 'Accredito Stipendio/Pensione', description: 'affitto casa' })).toBe('excluded-text')
-    expect(satispay({ note: 'Caffe\u0300' }, { names: [], texts: ['CAFFÈ'] })).toBe('excluded-text')
+    expect(ing({ description: 'Bonifico HOUSE RENT February' })).toBe('excluded-text')
+    expect(satispay({ note: 'per house rent' })).toBe('excluded-text')
+    expect(satispay({ name: 'House Rent Srl' })).toBe('excluded-text')
+    expect(satispay({ note: 'rent' })).toBeNull()
+    expect(ing({ type: 'Giroconto', description: 'house rent' })).toBe('excluded-text')
+    expect(ing({ type: 'Accredito Stipendio/Pensione', description: 'house rent' })).toBe('excluded-text')
+    expect(satispay({ note: 'Cafe\u0301' }, { names: [], texts: ['CAFÉ'] })).toBe('excluded-text')
   })
 
   it('ignores empty names and texts, which would match everything', () => {
@@ -88,8 +88,8 @@ describe('findExclusion', () => {
   })
 
   it('leaves unknown types and statuses in, whatever the texts say', () => {
-    expect(ing({ type: 'Causale Mai Vista', description: 'affitto casa' })).toBeNull()
-    expect(satispay({ status: 'Stato Nuovo', type: 'Dalla Banca' })).toBeNull()
+    expect(ing({ type: 'Never Seen Type', description: 'house rent' })).toBeNull()
+    expect(satispay({ status: 'New Status', type: 'Dalla Banca' })).toBeNull()
     expect(satispay({ status: '', type: 'Dalla Banca' })).toBeNull()
   })
 })

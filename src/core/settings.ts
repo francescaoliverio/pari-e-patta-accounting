@@ -11,6 +11,8 @@ export type Settings = {
   excludedTexts: string[]
   /** Categories that go in the income tab: always, or only when money comes in. */
   incomeCategories: { always: string[]; onlyPositive: string[] }
+  /** Categories of the menus, in the order the user wants. */
+  categories: string[]
 }
 
 /**
@@ -29,6 +31,8 @@ export function readSettings(value: unknown): Settings {
     people: { F: readNames(people['F'], 'people.F'), M: readNames(people['M'], 'people.M') },
     excludedTexts: readList(settings['excludedTexts'], 'excludedTexts', readText),
     incomeCategories: { always, onlyPositive },
+    // The files made before the menus do not have it
+    categories: readCategories(settings['categories'] ?? []),
   }
 }
 
@@ -41,4 +45,12 @@ function readNames(value: unknown, path: string): string[] {
   const names = readList(value, path, readText)
   if (names.length === 0) throw new FileError(`${path} should have at least one name`)
   return names
+}
+
+/**
+ * Reads the categories of the menus. A repeated one would be twice in the menu.
+ * @param value - List of categories.
+ */
+function readCategories(value: unknown): string[] {
+  return [...new Set(readList(value, 'categories', readText))]
 }

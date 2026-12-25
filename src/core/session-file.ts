@@ -1,43 +1,94 @@
+import { EXCLUSION_REASONS } from './exclusions.ts'
 import { FileError } from './file-error.ts'
-import { readAll, readChoice, readList, readObject, readText } from './json.ts'
+import { readAll, readChoice, readList, readObject, readOptional, readText } from './json.ts'
 import { listRows, type BalanceRow, type Movement, type SourceFile, type UnreadableRow } from './movement.ts'
-import { readOptional, readOwner, readRule } from './rules.ts'
-import type { Edit, Session } from './session.ts'
+import { readRule } from './names-file.ts'
+import type { NameEntry } from './names.ts'
+import { readOwner } from './owner.ts'
+import type { Edit, SessionHistory } from './session.ts'
 import { readSettings } from './settings.ts'
+import { canSplit, partId, type Splits } from './splits.ts'
+import { normalizeText } from './text.ts'
 
 /** Goes up when the format changes in a way that the previous code cannot read. */
-const VERSION = 1
+const VERSION = 2
+
+/** What is saved: everything except the steps to undo. */
+export type SavedSession = Omit<SessionHistory, 'past'>
 
 /**
  * Writes a session as JSON. Days become texts such as `2026-02-01`.
- * @param session - Session to save.
+ * @param history - Session to save. The steps to undo are left out.
  */
-export function writeSession(session: Session): string {
-  return JSON.stringify({ version: VERSION, ...session })
+export function writeSession(history: SavedSession): string {
+  const { session, downloaded, period } = history
+  return JSON.stringify({ version: VERSION, ...session, downloaded, period })
 }
 
 /**
  * Checks a saved session. It is like any other file from outside, because it could have been changed or cut.
  * @param value - Content of the JSON file.
  */
-export function readSession(value: unknown): Session {
+export function readSession(value: unknown): SavedSession {
   const content = readObject(value, 'The session file')
   if (content['version'] !== VERSION) throw new FileError('This is not a session saved by this version of the app')
   const files = readList(content['files'], 'files', readFile)
   if (files.some(({ id }, index) => id !== String(index + 1))) throw new FileError('files should have the ids 1, 2, 3 and so on')
-  const edits = readObject(content['edits'], 'edits')
-  const ids = new Set(listRows(files).map(({ id }) => id))
+  const splits = readSplits(content['splits'], files)
+  const period = readObject(content['period'], 'period')
   return {
-    files,
-    settings: content['settings'] === null ? null : readSettings(content['settings']),
-    rules: readList(content['rules'], 'rules', readRule),
-    edits: Object.fromEntries(
-      readAll(Object.entries(edits), (edit, id) => {
-        if (!ids.has(id)) throw new FileError(`edits.${id} is about a movement that does not exist`)
-        return [id, readEdit(edit, `edits.${id}`)]
-      }),
-    ),
+    session: {
+      files,
+      settings: content['settings'] === null ? null : readSettings(content['settings']),
+      names: readNamesInUse(content['names']),
+      edits: readEdits(content['edits'], files, splits),
+      splits,
+    },
+    downloaded: readList(content['downloaded'], 'downloaded', readRule),
+    period: { from: readOptional(period['from'], 'period.from', readDay), to: readOptional(period['to'], 'period.to', readDay) },
   }
+}
+
+/**
+ * Checks the names in use. The same name twice would make two groups of one.
+ * @param value - List of names.
+ */
+function readNamesInUse(value: unknown): NameEntry[] {
+  const names = readList(value, 'names', (item, path) => ({ ...readRule(item, path), saved: readList(readObject(item, path)['saved'], `${path}.saved`, readRule) }))
+  if (new Set(names.map(({ name }) => normalizeText(name))).size < names.length) throw new FileError('names has the same name twice')
+  return names
+}
+
+/**
+ * Checks the movements that are split.
+ * @param value - Amounts of the parts after the first, by id of the movement.
+ * @param files - Files that are already checked.
+ */
+function readSplits(value: unknown, files: readonly SourceFile[]): Splits {
+  const amounts = new Map(listRows(files).map(({ id, movement }) => [id, movement.amount]))
+  return Object.fromEntries(
+    readAll(Object.entries(readObject(value, 'splits')), (parts, id) => {
+      const others = readList(parts, `splits.${id}`, readWhole)
+      if (!canSplit(amounts.get(id) ?? 0, others)) throw new FileError(`splits.${id} does not add up to a movement`)
+      return [id, others]
+    }),
+  )
+}
+
+/**
+ * Checks the decisions about the movements.
+ * @param value - Decisions by id of the movement or of its part.
+ * @param files - Files that are already checked.
+ * @param splits - Movements in parts.
+ */
+function readEdits(value: unknown, files: readonly SourceFile[], splits: Splits): Record<string, Edit> {
+  const ids = new Set(listRows(files).flatMap(({ id }) => [id, ...(splits[id] ?? []).map((_, index) => partId(id, index + 2))]))
+  return Object.fromEntries(
+    readAll(Object.entries(readObject(value, 'edits')), (edit, id) => {
+      if (!ids.has(id)) throw new FileError(`edits.${id} is about a movement that does not exist`)
+      return [id, readEdit(edit, `edits.${id}`)]
+    }),
+  )
 }
 
 /**
@@ -123,16 +174,26 @@ function readEdit(value: unknown, path: string): Edit {
     owner: readOptional(edit['owner'], `${path}.owner`, readOwner),
     note: readString(edit['note'], `${path}.note`),
     exclusion: readOptional(edit['exclusion'], `${path}.exclusion`, readExclusion),
+    lock: readOptional(edit['lock'], `${path}.lock`, readLock),
   }
 }
 
 /**
- * Checks a decision to exclude or recover.
+ * Checks a decision about the exclusion.
  * @param value - Value to check.
  * @param path - Where it is in the session, for the error.
  */
-function readExclusion(value: unknown, path: string): 'exclude' | 'recover' {
-  return readChoice(value, path, ['exclude', 'recover'])
+function readExclusion(value: unknown, path: string): 'exclude' | 'recover' | 'ask' {
+  return readChoice(value, path, ['exclude', 'recover', 'ask'])
+}
+
+/**
+ * Checks a lock.
+ * @param value - Value to check.
+ * @param path - Where it is in the session, for the error.
+ */
+function readLock(value: unknown, path: string): NonNullable<Edit['lock']> {
+  return { reason: readOptional(readObject(value, path)['reason'], `${path}.reason`, (reason, reasonPath) => readChoice(reason, reasonPath, EXCLUSION_REASONS)) }
 }
 
 /**

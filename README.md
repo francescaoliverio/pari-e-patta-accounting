@@ -27,15 +27,15 @@ Real files stay out of the repo. The page reads:
 
 - ING exports (`.csv`) and Satispay exports (`.xlsx`), one person at a time
 - settings, needed to write the rows for the sheet
-- rules, which fill name, category and "Di" (`owner`) of the shops you already know
+- rules, which fill name, category and "For" (`owner`) of the shops you already know
 
 Settings:
 
 ```json
 {
-  "people": { "F": ["Ada Neri"], "M": ["Bianca Rossi"] },
-  "excludedTexts": ["affitto casa"],
-  "incomeCategories": { "always": ["Stipendio", "Extra"], "onlyPositive": ["Regali"] }
+  "people": { "F": ["Alice Black"], "M": ["Billie White"] },
+  "excludedTexts": ["house rent"],
+  "incomeCategories": { "always": ["Salary", "Extra"], "onlyPositive": ["Gifts"] }
 }
 ```
 
@@ -44,7 +44,7 @@ Rules, where the first match wins and `null` means "ask every time":
 ```json
 {
   "rules": [
-    { "match": "exact", "text": "bar sport", "name": "Bar Sport", "category": "Bar", "owner": "2" },
+    { "match": "exact", "text": "bar turin", "name": "Bar Turin", "category": "Bar", "owner": "2" },
     { "match": "contains", "text": "shop online", "name": "Shop Online", "category": null, "owner": null }
   ]
 }

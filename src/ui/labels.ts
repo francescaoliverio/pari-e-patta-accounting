@@ -10,6 +10,7 @@ export const REASON_LABELS: Record<ExclusionReason, string> = {
   internal: 'Transfer between bank and Satispay, savings, investments, cashback or points',
   'between-us': 'Transfer between your accounts',
   'excluded-text': 'Contains a text chosen in the settings',
+  'by-default': 'Always excluded, by its name',
   'by-hand': 'Excluded by you',
 }
 

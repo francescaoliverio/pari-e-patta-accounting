@@ -79,6 +79,27 @@ export function readChoice<Choice extends string>(value: unknown, path: string, 
 }
 
 /**
+ * Reads a value that can be `null`. An empty text means the same.
+ * @param value - Value to check.
+ * @param path - Where the value is in the file, for the error.
+ * @param read - Checks the value when there is one.
+ */
+export function readOptional<Value>(value: unknown, path: string, read: (value: unknown, path: string) => Value): Value | null {
+  if (value === undefined) throw new FileError(`${path} is missing: write null to be asked every time`)
+  return value === null || value === '' ? null : read(value, path)
+}
+
+/**
+ * Checks that a value is `true` or `false`.
+ * @param value - Value to check.
+ * @param path - Where the value is in the file, for the error.
+ */
+export function readBoolean(value: unknown, path: string): boolean {
+  if (typeof value !== 'boolean') throw new FileError(`${path} should be true or false`)
+  return value
+}
+
+/**
  * Tells whether a value is an object and not a list or `null`.
  * @param value - Any value.
  */
