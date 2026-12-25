@@ -1,12 +1,13 @@
 import { findDuplicates } from './duplicates.ts'
 import { EMPTY_EDIT } from './edits.ts'
-import { findExclusion, type ExclusionOptions, type ExclusionReason } from './exclusions.ts'
-import { isKnownKind } from './kinds.ts'
+import { findExclusion, type ExclusionReason } from './exclusions.ts'
+import { findStatus, isKnownKind } from './kinds.ts'
 import { listRows, type FileRow } from './movement.ts'
-import { createNameFinder, type NameEntry } from './names.ts'
+import { createNameFinder, isRecognized, normalizeTexts, type NameEntry } from './names.ts'
 import type { Answers, Row, RowState } from './row.ts'
 import type { Edit, Session } from './session.ts'
 import { listParts, partId } from './splits.ts'
+import { createNameCleaner } from './suggested-name.ts'
 import { normalizeText } from './text.ts'
 
 /** A movement or a part of it, before its answers are worked out. */
@@ -20,15 +21,15 @@ export function listSessionRows(session: Session): Row[] {
   const { settings, names } = session
   const fileRows = listRows(session.files)
   const duplicates = findDuplicates(fileRows)
-  const options: ExclusionOptions = { names: settings ? [...settings.people.F, ...settings.people.M] : [], texts: settings?.excludedTexts ?? [] }
+  const people = [...settings.people.A.accountNames, ...settings.people.B.accountNames]
   const entries = new Map(names.map((entry) => [normalizeText(entry.name), entry]))
-  const nameOf = createNaming(names)
+  const nameOf = createNaming(names, createNameCleaner(settings.nameCleaning))
   return fileRows
     .flatMap((row) => splitRow(row, session))
     .map(({ row, edit, ...part }) => {
       const name = nameOf(row, edit)
       const entry = entries.get(normalizeText(name)) ?? null
-      const automatic = duplicates.has(row.id) ? 'duplicate' : findExclusion(row, options)
+      const automatic = duplicates.has(row.id) ? 'duplicate' : findExclusion(row, people)
       const reason = decideExclusion(row, edit, automatic ?? (entry?.exclude ? 'by-default' : null))
       const answers = answerRow(row, edit, name, entry)
       const isDisputed = edit.exclusion === 'ask' && reason === null
@@ -60,14 +61,15 @@ function splitRow(row: FileRow, session: Session): Part[] {
 }
 
 /**
- * Prepares the choice of the name: the one given to the movement, then the one that recognizes its text, then the text itself. The same name is written always in the same way, because it is one group and one name in the sheet.
+ * Prepares the choice of the name: the one given to the movement, then the one that recognizes its text, then the one proposed from the text. The same name is written always in the same way, because it is one group and one name in the sheet.
  * @param names - Names in use.
+ * @param suggestName - Proposes a name from the text of the file.
  */
-function createNaming(names: readonly NameEntry[]): (row: FileRow, edit: Edit) => string {
-  const find = createNameFinder(names)
+function createNaming(names: readonly NameEntry[], suggestName: (text: string) => string): (row: FileRow, edit: Edit) => string {
+  const find = createNameFinder(names, suggestName)
   const spellings = new Map(names.map(({ name }) => [normalizeText(name), name]))
   return ({ movement }, edit) => {
-    const name = edit.name ?? find(movement.name)?.name ?? movement.name
+    const name = edit.name ?? find(movement)?.name ?? suggestName(movement.name)
     const key = normalizeText(name)
     const spelling = spellings.get(key)
     if (spelling === undefined) spellings.set(key, name)
@@ -99,8 +101,19 @@ function decideExclusion(row: FileRow, edit: Edit, automatic: ExclusionReason | 
  */
 function answerRow(row: FileRow, edit: Edit, name: string, entry: NameEntry | null): Answers {
   // A locked movement has its own answers. Something never seen before cannot become ready by itself
-  const base = edit.lock || !isKnownKind(row) ? null : entry
+  const base = edit.lock || !(isKnownKind(row) || hasRuleForType(row, entry)) ? null : entry
   return { name, category: edit.category ?? base?.category ?? '', owner: edit.owner ?? base?.owner ?? null, note: edit.note }
+}
+
+/**
+ * Tells whether the user wrote a rule for the type of a movement, so it does not matter if the app does not know it.
+ * @param row - Movement to answer.
+ * @param entry - What is known about its name.
+ */
+function hasRuleForType(row: FileRow, entry: NameEntry | null): boolean {
+  if (!entry || findStatus(row) === null) return false
+  const texts = normalizeTexts(row.movement)
+  return entry.recognizedBy.some((recognition) => recognition.in === 'type' && isRecognized(texts, recognition))
 }
 
 /**

@@ -51,7 +51,7 @@ describe('findUnmatchedTransfers', () => {
   it('does not match other amounts, other people or two rows of the same account', () => {
     expect(unmatched(ingFile([debit('2026-02-01')]), satispayFile([topUp('2026-02-01', 5001)]))).toHaveLength(2)
     expect(
-      unmatched(ingFile([debit('2026-02-01')]), satispayFile([topUp('2026-02-01'), ...MONTH], { holder: 'M' }), satispayFile(MONTH, { id: '3' }), ingFile(MONTH, { id: '4', holder: 'M' })),
+      unmatched(ingFile([debit('2026-02-01')]), satispayFile([topUp('2026-02-01'), ...MONTH], { holder: 'B' }), satispayFile(MONTH, { id: '3' }), ingFile(MONTH, { id: '4', holder: 'B' })),
     ).toHaveLength(2)
     expect(unmatched(ingFile([debit('2026-02-01'), debit('2026-02-01')]), satispayFile(MONTH))).toHaveLength(2)
   })
@@ -68,6 +68,6 @@ describe('findUnmatchedTransfers', () => {
   })
 
   it('looks only at the days covered by the files of the same person', () => {
-    expect(unmatched(ingFile([debit('2026-02-01')]), satispayFile(MONTH, { holder: 'M' }))).toEqual([])
+    expect(unmatched(ingFile([debit('2026-02-01')]), satispayFile(MONTH, { holder: 'B' }))).toEqual([])
   })
 })

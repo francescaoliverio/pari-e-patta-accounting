@@ -1,8 +1,17 @@
+import type { Movement } from './movement.ts'
 import type { Owner } from './owner.ts'
 import { isSameText, normalizeText } from './text.ts'
 
 /** A text that tells which name a movement has. It is kept already normalized. */
-export type Recognition = { match: 'exact' | 'contains'; text: string }
+export type Recognition = {
+  match: 'exact' | 'contains'
+  /** Where to look for it: in the name when it is missing, in the type given by the bank, or in all the texts of the movement. */
+  in?: 'type' | 'anywhere'
+  text: string
+}
+
+/** The texts of a movement in the bank file. */
+export type FileTexts = Pick<Movement, 'name' | 'type' | 'note' | 'description'>
 
 /** What fills the movements of a name. `null` means that the user is asked every time. */
 export type Default = { category: string | null; owner: Owner | null; exclude: boolean }
@@ -19,22 +28,35 @@ export type SavedState = 'none' | 'same' | 'changed'
 const LETTER_OR_DIGIT = /[\p{L}\p{M}\p{N}]/u
 
 /**
- * Tells whether a text of a bank file is the one to recognize.
- * @param content - Text of the file, already normalized.
+ * Tells whether a movement has the text to recognize. In all its texts a part can also start inside a word, because it can be a piece of a long code.
+ * @param texts - Texts of the file, already normalized.
  * @param recognition - Text to look for, whole or as a part.
  */
-export function isRecognized(content: string, recognition: Recognition): boolean {
-  const { match, text } = recognition
-  return match === 'exact' ? content === text : containsFromWordStart(content, text)
+export function isRecognized(texts: FileTexts, recognition: Recognition): boolean {
+  const { match, in: place = 'name', text } = recognition
+  const contents = place === 'anywhere' ? [texts.name, texts.type, texts.note, texts.description] : [texts[place]]
+  if (text === '') return false
+  return contents.some((content) => {
+    if (match === 'exact') return content === text
+    return place === 'anywhere' ? content.includes(text) : containsFromWordStart(content, text)
+  })
 }
 
 /**
- * Looks for a text that starts where a word starts: `emp` is in `emporium`, not in `tempo studio`. An empty text is never found.
+ * Prepares the texts of a movement to be compared.
+ * @param texts - Movement of a file.
+ */
+export function normalizeTexts(texts: FileTexts): FileTexts {
+  const { name, type, note, description } = texts
+  return { name: normalizeText(name), type: normalizeText(type), note: normalizeText(note), description: normalizeText(description) }
+}
+
+/**
+ * Looks for a text that starts where a word starts: `emp` is in `emporium`, not in `tempo studio`.
  * @param content - Text of the file, already normalized.
- * @param text - Text to look for, already normalized.
+ * @param text - Text to look for, already normalized and not empty.
  */
 function containsFromWordStart(content: string, text: string): boolean {
-  if (text === '') return false
   // A text such as `*77` starts with a sign, that is never in the middle of a word
   const startsWithSign = !LETTER_OR_DIGIT.test(text.charAt(0))
   for (let at = content.indexOf(text); at !== -1; at = content.indexOf(text, at + 1)) {
@@ -44,19 +66,42 @@ function containsFromWordStart(content: string, text: string): boolean {
 }
 
 /**
- * Prepares the search of the name for the texts of the bank files. The whole text wins, then the longest part. With the same length the first in alphabetical order wins, so the result never depends on the order of the names.
+ * Prepares the search of the name of a movement. The rules for the type come first, then the ones for all the texts: they are there to tell apart what the name alone cannot. Then come the whole name, the whole name as it is proposed for the sheet, and the longest part. With the same length the first in alphabetical order wins, so the result never depends on the order of the names.
  * @param names - Names in use.
+ * @param suggestName - Proposes a name from the text of the file.
  */
-export function createNameFinder(names: readonly NameEntry[]): (content: string) => NameEntry | null {
+export function createNameFinder(names: readonly NameEntry[], suggestName: (text: string) => string): (movement: FileTexts) => NameEntry | null {
   const texts = names.flatMap((entry) => entry.recognizedBy.map((recognition) => ({ entry, recognition })))
-  const whole = new Map(texts.filter(({ recognition }) => recognition.match === 'exact').map(({ entry, recognition }) => [recognition.text, entry]))
-  const parts = texts
-    .filter(({ recognition }) => recognition.match === 'contains')
-    .toSorted(({ recognition: first }, { recognition: second }) => second.text.length - first.text.length || (first.text < second.text ? -1 : 1))
-  return (content) => {
-    const wanted = normalizeText(content)
-    return whole.get(wanted) ?? parts.find(({ recognition }) => isRecognized(wanted, recognition))?.entry ?? null
+  const whole = new Map(texts.filter(({ recognition }) => isWholeName(recognition)).map(({ entry, recognition }) => [recognition.text, entry]))
+  const others = Map.groupBy(
+    texts.filter(({ recognition }) => !isWholeName(recognition)).toSorted((first, second) => compareRecognitions(first.recognition, second.recognition)),
+    ({ recognition }) => recognition.in ?? 'name',
+  )
+  return (movement) => {
+    const wanted = normalizeTexts(movement)
+    /** Finds the first rule for a place that recognizes the movement. */
+    const find = (place: 'type' | 'anywhere' | 'name') => others.get(place)?.find(({ recognition }) => isRecognized(wanted, recognition))?.entry
+    return find('type') ?? find('anywhere') ?? whole.get(wanted.name) ?? whole.get(normalizeText(suggestName(movement.name))) ?? find('name') ?? null
   }
+}
+
+/**
+ * Tells whether a text is a whole name.
+ * @param recognition - Any text with its kind.
+ */
+function isWholeName(recognition: Recognition): boolean {
+  return recognition.match === 'exact' && recognition.in === undefined
+}
+
+/**
+ * Puts first the text that wins: a whole one, then the longest.
+ * @param first - Any text with its kind.
+ * @param second - Any text with its kind.
+ */
+function compareRecognitions(first: Recognition, second: Recognition): number {
+  if (first.match !== second.match) return first.match === 'exact' ? -1 : 1
+  if (first.text.length !== second.text.length) return second.text.length - first.text.length
+  return first.text < second.text ? -1 : 1
 }
 
 /**
@@ -128,7 +173,7 @@ function isSameRule(first: NameRule, second: NameRule): boolean {
  * @param second - Any text with its kind.
  */
 export function isSameRecognition(first: Recognition, second: Recognition): boolean {
-  return first.match === second.match && first.text === second.text
+  return first.match === second.match && first.in === second.in && first.text === second.text
 }
 
 /**

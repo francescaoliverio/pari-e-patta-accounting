@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { SessionAction } from '../../src/core/session.ts'
 import { listSessionRows } from '../../src/core/session-rows.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
-import { nameRule, rowOf, run, shops, startWith } from '../support/session.ts'
+import { load, SETTINGS, nameRule, rowOf, run, shops, startWith } from '../support/session.ts'
 
-const BAR = nameRule('Bar Sunny', 'bar sunny', { category: 'Bar', owner: '2' })
+const BAR = nameRule('Bar Sunny', 'bar sunny', { category: 'Bar', owner: 'both' })
 
 describe('lock', () => {
   const history = startWith([ingFile([...shops('Bar Sunny', 'Market'), { type: 'Bonifico In Uscita', name: 'Alice Black' }])], [BAR])
@@ -23,9 +23,9 @@ describe('lock', () => {
     const locked = run(history, { type: 'edit', ids: ['1:2'], changes: { note: 'mine' } }, { type: 'lock', ids: ['1:2'] })
     const before = rowOf(locked, '1:2')
     const attempts: SessionAction[] = [
-      { type: 'edit', ids: ['1:2'], changes: { name: 'x', category: 'x', owner: 'F', note: 'x', exclusion: 'exclude' } },
-      { type: 'setDefault', name: 'Bar Sunny', changes: { category: 'x', owner: 'M', exclude: true } },
-      { type: 'loadSettings', settings: { people: { F: ['a'], M: ['b'] }, excludedTexts: ['bar'], incomeCategories: { always: [], onlyPositive: [] }, categories: [] } },
+      { type: 'edit', ids: ['1:2'], changes: { name: 'x', category: 'x', owner: 'A', note: 'x', exclusion: 'exclude' } },
+      { type: 'setDefault', name: 'Bar Sunny', changes: { category: 'x', owner: 'B', exclude: true } },
+      load({ settings: SETTINGS, exclusions: [nameRule('Bar Sunny', 'bar', { exclude: true })] }),
       { type: 'split', movementId: '1:2', others: [-20] },
       { type: 'lock', ids: ['1:2'] },
     ]
@@ -58,11 +58,11 @@ describe('split', () => {
       history,
       { type: 'edit', ids: ['1:2'], changes: { name: 'Mine', category: 'Bar', note: 'first' } },
       { type: 'split', movementId: '1:2', others: [-1800] },
-      { type: 'edit', ids: ['1:2/2'], changes: { category: 'Other', owner: 'F' } },
+      { type: 'edit', ids: ['1:2/2'], changes: { category: 'Other', owner: 'A' } },
     )
     expect(listSessionRows(split.session).slice(0, 2)).toMatchObject([
       { id: '1:2', movementId: '1:2', part: 1, parts: 2, amount: -3600, answers: { name: 'Mine', category: 'Bar', owner: null, note: 'first' } },
-      { id: '1:2/2', movementId: '1:2', part: 2, parts: 2, amount: -1800, answers: { name: 'Mine', category: 'Other', owner: 'F', note: '' } },
+      { id: '1:2/2', movementId: '1:2', part: 2, parts: 2, amount: -1800, answers: { name: 'Mine', category: 'Other', owner: 'A', note: '' } },
     ])
     expect(rowOf(run(split, { type: 'split', movementId: '1:2', others: [-1] }), '1:2').amount).toBe(-5399)
   })
@@ -91,7 +91,7 @@ describe('split', () => {
   })
 
   it('does not change when one part is locked', () => {
-    const locked = run(history, { type: 'split', movementId: '1:2', others: [-1800] }, { type: 'edit', ids: ['1:2/2'], changes: { category: 'Bar', owner: 'F' } }, { type: 'lock', ids: ['1:2/2'] })
+    const locked = run(history, { type: 'split', movementId: '1:2', others: [-1800] }, { type: 'edit', ids: ['1:2/2'], changes: { category: 'Bar', owner: 'A' } }, { type: 'lock', ids: ['1:2/2'] })
     expect(run(locked, { type: 'split', movementId: '1:2', others: [] })).toBe(locked)
     expect(run(locked, { type: 'split', movementId: '1:2', others: [-10] })).toBe(locked)
   })

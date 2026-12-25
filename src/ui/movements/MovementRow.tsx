@@ -9,7 +9,9 @@ import { IconButton } from '../controls/IconButton.tsx'
 import { Icon } from '../controls/icons/Icon.tsx'
 import { CategoryOptions, OwnerOptions } from '../controls/Options.tsx'
 import { TextField } from '../controls/TextField.tsx'
-import { describeRow, REASON_LABELS, showAmount, showDay, SOURCE_LABELS } from '../labels.ts'
+import { SOURCES } from '../../core/sources/sources.ts'
+import { describeRow, REASON_LABELS, showAmount, showDay } from '../labels.ts'
+import { useLetters } from '../letters.ts'
 import styles from './MovementsTable.module.css'
 import { rowElementId } from './useFocusRescue.ts'
 import type { MovementActions } from './useMovementActions.ts'
@@ -68,11 +70,12 @@ function NameCell({ row, label, actions }: RowProps) {
 
 /** What the file says, and where the movement comes from. */
 function FileCells({ row }: { row: Row }) {
+  const letters = useLetters()
   const { movement, file, isDisputed } = row
   return (
     <>
       <th scope="row">
-        {movement.name || movement.description || 'Without a name'}
+        {movement.name || movement.description || movement.type}
         {movement.note !== '' && <span className={styles.more}>{movement.note}</span>}
         {isDisputed && (
           <span className={styles.disputed}>
@@ -81,8 +84,8 @@ function FileCells({ row }: { row: Row }) {
           </span>
         )}
       </th>
-      <td>{file.holder}</td>
-      <td>{SOURCE_LABELS[file.source]}</td>
+      <td>{letters[file.holder]}</td>
+      <td>{SOURCES[file.source].label}</td>
     </>
   )
 }
@@ -116,6 +119,7 @@ function isSameProps(before: Props, after: Props): boolean {
 
 /** Answers of a movement that cannot be changed now: for an excluded one, why it is excluded. */
 function FixedAnswers({ row }: { row: Row }) {
+  const letters = useLetters()
   const { answers, reason } = row
   return (
     <>
@@ -125,7 +129,7 @@ function FixedAnswers({ row }: { row: Row }) {
             <span className={styles.fixed}>{answers.category}</span>
           </td>
           <td>
-            <span className={styles.fixed}>{answers.owner}</span>
+            <span className={styles.fixed}>{answers.owner && letters[answers.owner]}</span>
           </td>
         </>
       ) : (

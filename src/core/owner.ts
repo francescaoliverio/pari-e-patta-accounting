@@ -1,16 +1,26 @@
-import { readChoice } from './json.ts'
+import { FileError } from './file-error.ts'
+import { readText } from './json.ts'
 import type { Person } from './movement.ts'
 
-/** Whose expense it is, with the values of the column "For" in the sheet. `2` means both. */
-export type Owner = Person | '2'
+/** Whose expense it is. How it is written in the column "For" of the sheet is in the settings. */
+export type Owner = Person | 'both'
 
-export const OWNERS: readonly Owner[] = ['F', 'M', '2']
+export const PEOPLE: readonly Person[] = ['A', 'B']
+
+export const OWNERS: readonly Owner[] = [...PEOPLE, 'both']
+
+/** What stands for each value of "For" in the sheet and in the files. */
+export type Letters = Readonly<Record<Owner, string>>
 
 /**
- * Checks a value of the column "For".
- * @param value - Value to check.
- * @param path - Where the value is in the file, for the error.
+ * Prepares the reading of the values of "For".
+ * @param letters - What stands for each value in the file.
  */
-export function readOwner(value: unknown, path: string): Owner {
-  return readChoice(value, path, OWNERS)
+export function createOwnerReader(letters: Letters): (value: unknown, path: string) => Owner {
+  return (value, path) => {
+    const text = readText(value, path)
+    const owner = OWNERS.find((candidate) => letters[candidate] === text)
+    if (owner === undefined) throw new FileError(`${path} is “${text}”, but the people of the settings are ${OWNERS.map((candidate) => `“${letters[candidate]}”`).join(', ')}`)
+    return owner
+  }
 }

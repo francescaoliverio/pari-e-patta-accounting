@@ -1,29 +1,31 @@
 import { findSharedFiles } from '../../core/duplicates.ts'
+import { PEOPLE } from '../../core/owner.ts'
 import type { Row } from '../../core/row.ts'
 import { Icon } from '../controls/icons/Icon.tsx'
 import { MainButton } from '../controls/MainButton.tsx'
 import type { SessionTools } from '../useSession.ts'
 import styles from './FilesScreen.module.css'
+import { ConfigCard } from './ConfigCard.tsx'
 import { PersonFiles } from './PersonFiles.tsx'
-import { RulesCard } from './RulesCard.tsx'
 import { SessionCard } from './SessionCard.tsx'
-import { SettingsCard } from './SettingsCard.tsx'
 import type { FileActions } from './useFileActions.ts'
 
-type Props = { tools: SessionTools; rows: readonly Row[]; actions: FileActions; announce: (text: string) => void; onGo: () => void }
+type Props = { tools: SessionTools; rows: readonly Row[]; actions: FileActions; announce: (text: string) => void; onGo: () => void; onEdit: () => void }
 
-/** Screen to load the bank files, the settings, the rules and a saved session. */
-export function FilesScreen({ tools, rows, actions, announce, onGo }: Props) {
-  const { files } = tools.history.session
+/** Screen to load the bank files, settings and rules, and a saved session. */
+export function FilesScreen({ tools, rows, actions, announce, onGo, onEdit }: Props) {
+  const { files, settings } = tools.history.session
+  const names = { A: settings.people.A.name || settings.people.A.letter, B: settings.people.B.name || settings.people.B.letter }
   const shared = findSharedFiles(files)
   const disputed = rows.filter(({ isDisputed }) => isDisputed).length
   return (
     <div className={styles.screen}>
       <div className={styles.row}>
-        {(['F', 'M'] as const).map((holder) => (
+        {PEOPLE.map((holder) => (
           <PersonFiles
             key={holder}
             holder={holder}
+            names={names}
             files={files.filter((file) => file.holder === holder)}
             shared={shared}
             refused={actions.notes.refused.filter((file) => file.holder === holder)}
@@ -32,8 +34,7 @@ export function FilesScreen({ tools, rows, actions, announce, onGo }: Props) {
         ))}
       </div>
       <div className={styles.row}>
-        <SettingsCard settings={tools.history.session.settings} notes={actions.notes.settings} onChoose={actions.onSettings} />
-        <RulesCard history={tools.history} dispatch={tools.dispatch} notes={actions.notes.rules} announce={announce} onChoose={actions.onRules} />
+        <ConfigCard history={tools.history} dispatch={tools.dispatch} notes={actions.notes.config} announce={announce} onChoose={actions.onConfig} onEdit={onEdit} />
         <SessionCard tools={tools} actions={actions} announce={announce} />
       </div>
       <div className={styles.end}>

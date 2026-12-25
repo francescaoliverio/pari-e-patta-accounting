@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { parseJson } from '../../src/core/json.ts'
-import { readNames, writeNames } from '../../src/core/names-file.ts'
+import { EMPTY_SETTINGS } from '../../src/core/settings.ts'
+import { readConfig, writeConfig } from '../../src/core/config-file.ts'
 import { findSavedState, listSavedRules } from '../../src/core/names.ts'
 import { readSession, writeSession } from '../../src/core/session-file.ts'
 import { listChangedNames } from '../../src/core/session.ts'
 import { countTaken, resolveName } from '../../src/core/session-names.ts'
 import { listSessionRows } from '../../src/core/session-rows.ts'
 import { ingFile } from '../support/files.ts'
-import { nameRule, rowOf, run, shops, showAnswers, startWith } from '../support/session.ts'
+import { load, nameRule, rowOf, run, SETTINGS, shops, showAnswers, startWith } from '../support/session.ts'
 
-const BAR = nameRule('Bar Sunny', 'bar sunny', { category: 'Bar', owner: '2' })
-const MARKET = nameRule('Market', 'market', { category: 'Groceries', owner: 'F' })
+const BAR = nameRule('Bar Sunny', 'bar sunny', { category: 'Bar', owner: 'both' })
+const MARKET = nameRule('Market', 'market', { category: 'Groceries', owner: 'A' })
 
 describe('renameGroup', () => {
   it('renames the whole group, its texts and its saved rule, and the rows keep following the default', () => {
     const history = run(startWith([ingFile(shops('SumUp *BAR SUNNY', 'Bar Sunny 2'))], [BAR]), { type: 'renameGroup', from: 'Bar Sunny', to: '  The   Sun ' })
-    expect(showAnswers(history)).toEqual(['The Sun, Bar, 2', 'The Sun, Bar, 2'])
+    expect(showAnswers(history)).toEqual(['The Sun, Bar, both', 'The Sun, Bar, both'])
     expect(history.session.edits).toEqual({})
     expect(history.session.names).toEqual([{ ...BAR, name: 'The Sun', saved: [BAR] }])
     expect(listChangedNames(history.session)).toEqual(['The Sun'])
@@ -23,15 +24,38 @@ describe('renameGroup', () => {
 
   it('learns the whole text of the movements that had no name yet', () => {
     const history = run(startWith([ingFile(shops('EMP*1', 'EMP*1', 'EMP*2'))]), { type: 'renameGroup', from: 'EMP*1', to: 'Digital' })
-    expect(showAnswers(history)).toEqual(['Digital, -, -', 'Digital, -, -', 'EMP*2, -, -'])
+    expect(showAnswers(history)).toEqual(['Digital, -, -', 'Digital, -, -', 'Emp*2, -, -'])
     const later = run(history, { type: 'import', file: ingFile([{ name: 'emp*1', description: 'another day' }]) })
     expect(showAnswers(later).at(-1)).toBe('Digital, -, -')
+  })
+
+  it('does not touch the capitals of a name that is known, given by the user or in the rules', () => {
+    const history = run(
+      startWith([ingFile(shops('EMP', 'OTHER', 'SumUp  *OTHER SHOP'))], [nameRule('EMP', 'emp')]),
+      { type: 'edit', ids: ['1:3'], changes: { name: 'MINE' } },
+      load({ settings: SETTINGS }),
+    )
+    expect(showAnswers(history)).toEqual(['EMP, -, -', 'MINE, -, -', 'Other Shop, -, -'])
+  })
+
+  it('learns the text without the card reader, so that the same shop is recognized with another one', () => {
+    const history = run(startWith([ingFile(shops('SumUp  *Bar Sunny'))]), load({ settings: SETTINGS }), { type: 'renameGroup', from: 'Bar Sunny', to: 'Kiosk' })
+    expect(history.session.names[0]?.recognizedBy).toEqual([{ match: 'exact', text: 'bar sunny' }])
+    const later = run(history, { type: 'import', file: ingFile([{ name: 'Bar Sunny', description: 'another day' }]) })
+    expect(showAnswers(later)).toEqual(['Kiosk, -, -', 'Kiosk, -, -'])
+  })
+
+  it('keeps the answers of the movements when what to take off the names changes', () => {
+    const start = run(startWith([ingFile(shops('Bar Sunny Srl', 'Bar Luna'))]), { type: 'setDefault', name: 'Bar Sunny Srl', changes: { category: 'Bar', owner: 'both' } })
+    const history = run(start, load({ settings: SETTINGS }))
+    expect(showAnswers(history)).toEqual(['Bar Sunny, Bar, both', 'Bar Luna, -, -'])
+    expect(showAnswers(run(history, { type: 'undo' }))).toEqual(['Bar Sunny Srl, Bar, both', 'Bar Luna, -, -'])
   })
 
   it('joins two groups when the name is in use, also with other capitals: the default of the existing one wins, and the rows keep what they had', () => {
     const history = startWith([ingFile(shops('Bar Sunny', 'Market', 'Market'))], [BAR, { ...MARKET, owner: null }])
     const joined = run(history, { type: 'renameGroup', from: 'Market', to: 'bar SUNNY' })
-    expect(showAnswers(joined)).toEqual(['Bar Sunny, Bar, 2', 'Bar Sunny, Groceries, 2', 'Bar Sunny, Groceries, 2'])
+    expect(showAnswers(joined)).toEqual(['Bar Sunny, Bar, both', 'Bar Sunny, Groceries, both', 'Bar Sunny, Groceries, both'])
     const [entry, ...others] = joined.session.names
     expect(others).toEqual([])
     expect(entry).toMatchObject({ ...BAR, recognizedBy: [...BAR.recognizedBy, ...MARKET.recognizedBy] })
@@ -41,10 +65,10 @@ describe('renameGroup', () => {
   })
 
   it('joins also a name that is only in the rules, or only in the files', () => {
-    expect(showAnswers(run(startWith([ingFile(shops('Other'))], [BAR]), { type: 'renameGroup', from: 'Other', to: 'bar sunny' }))).toEqual(['Bar Sunny, Bar, 2'])
+    expect(showAnswers(run(startWith([ingFile(shops('Other'))], [BAR]), { type: 'renameGroup', from: 'Other', to: 'bar sunny' }))).toEqual(['Bar Sunny, Bar, both'])
     const raw = run(startWith([ingFile(shops('Bar Sunny', 'Market'))], [MARKET]), { type: 'renameGroup', from: 'Market', to: 'BAR SUNNY' })
     // The existing group had no default, so there is none
-    expect(showAnswers(raw)).toEqual(['Bar Sunny, -, -', 'Bar Sunny, Groceries, F'])
+    expect(showAnswers(raw)).toEqual(['Bar Sunny, -, -', 'Bar Sunny, Groceries, A'])
   })
 
   it('changes only the capitals without joining anything', () => {
@@ -59,7 +83,7 @@ describe('renameGroup', () => {
       { type: 'lock', ids: ['1:2', '1:3'] },
       { type: 'renameGroup', from: 'Bar Sunny', to: 'Sun' },
     )
-    expect(showAnswers(history)).toEqual(['Sun, Bar, 2', 'Sun, Bar, 2'])
+    expect(showAnswers(history)).toEqual(['Sun, Bar, both', 'Sun, Bar, both'])
     expect(rowOf(history, '1:2').state).toBe('done')
   })
 
@@ -78,7 +102,7 @@ describe('renameGroup', () => {
 describe('edit of one name', () => {
   it('changes only that row, and teaches nothing', () => {
     const history = run(startWith([ingFile(shops('Bar Sunny', 'Bar Sunny'))], [BAR]), { type: 'edit', ids: ['1:2'], changes: { name: 'Gift' } })
-    expect(showAnswers(history)).toEqual(['Gift, -, -', 'Bar Sunny, Bar, 2'])
+    expect(showAnswers(history)).toEqual(['Gift, -, -', 'Bar Sunny, Bar, both'])
     expect(history.session.names).toEqual([{ ...BAR, saved: [BAR] }])
   })
 })
@@ -89,13 +113,13 @@ describe('nameRows', () => {
   it('names the chosen rows only', () => {
     const history = run(startWith(files, [BAR]), { type: 'nameRows', ids: ['1:2', '1:5'], name: ' emp ', text: null })
     // A row that changes name keeps the answers it had
-    expect(showAnswers(history)).toEqual(['emp, -, -', 'EMPORIUM, -, -', 'TEMPO STUDIO, -, -', 'emp, Bar, 2'])
+    expect(showAnswers(history)).toEqual(['emp, -, -', 'Emporium, -, -', 'Tempo Studio, -, -', 'emp, Bar, both'])
     expect(history.session.names).toHaveLength(1)
   })
 
   it('with a text takes also the others that have it, and the chosen ones that do not', () => {
     const history = run(startWith(files, [BAR]), { type: 'nameRows', ids: ['1:2', '1:4'], name: 'bar SUNNY', text: { match: 'contains', text: ' EMP ' } })
-    expect(showAnswers(history)).toEqual(['Bar Sunny, Bar, 2', 'Bar Sunny, Bar, 2', 'Bar Sunny, Bar, 2', 'Bar Sunny, Bar, 2'])
+    expect(showAnswers(history)).toEqual(['Bar Sunny, Bar, both', 'Bar Sunny, Bar, both', 'Bar Sunny, Bar, both', 'Bar Sunny, Bar, both'])
     expect(Object.keys(history.session.edits)).toEqual(['1:4'])
     expect(run(history, { type: 'undo' }).session.edits).toEqual({})
   })
@@ -110,16 +134,16 @@ describe('nameRows', () => {
 describe('texts', () => {
   it('are of one name only: adding one takes it from the other', () => {
     const history = run(startWith([ingFile(shops('Bar Sunny'))], [BAR, MARKET]), { type: 'addText', name: 'Market', text: { match: 'contains', text: 'BAR  sunny' } })
-    expect(showAnswers(history)).toEqual(['Market, Bar, 2'])
+    expect(showAnswers(history)).toEqual(['Market, Bar, both'])
     expect(history.session.names.map(({ name, recognizedBy }) => [name, recognizedBy.length])).toEqual([
       ['Bar Sunny', 0],
       ['Market', 2],
     ])
   })
 
-  it('give back the text of the file when they are removed, with the answers the row had', () => {
+  it('give back the name proposed from the file when they are removed, with the answers the row had', () => {
     const history = run(startWith([ingFile(shops('SUMUP BAR SUNNY'))], [BAR]), { type: 'removeText', name: 'Bar Sunny', text: { match: 'contains', text: 'bar sunny' } })
-    expect(showAnswers(history)).toEqual(['SUMUP BAR SUNNY, Bar, 2'])
+    expect(showAnswers(history)).toEqual(['Sumup Bar Sunny, Bar, both'])
   })
 
   it('do nothing when they are empty, repeated or missing', () => {
@@ -134,7 +158,7 @@ describe('setDefault', () => {
   const history = run(startWith([ingFile(shops('Bar Sunny', 'Bar Sunny', 'Bar Sunny'))], [BAR]), { type: 'edit', ids: ['1:3'], changes: { category: 'Mine' } }, { type: 'lock', ids: ['1:4'] })
 
   it('fills the rows without an answer of their own, and never the locked ones', () => {
-    expect(showAnswers(run(history, { type: 'setDefault', name: 'Bar Sunny', changes: { category: 'New' } }))).toEqual(['Bar Sunny, New, 2', 'Bar Sunny, Mine, 2', 'Bar Sunny, Bar, 2'])
+    expect(showAnswers(run(history, { type: 'setDefault', name: 'Bar Sunny', changes: { category: 'New' } }))).toEqual(['Bar Sunny, New, both', 'Bar Sunny, Mine, both', 'Bar Sunny, Bar, both'])
   })
 
   it('leaves what the rows had when it is emptied', () => {
@@ -157,17 +181,17 @@ describe('setDefault', () => {
 
   it('does nothing when nothing changes, and works for a name that nobody knew', () => {
     expect(run(history, { type: 'setDefault', name: 'bar sunny', changes: { category: 'Bar' } })).toBe(history)
-    const other = run(startWith([ingFile(shops('Alice Black'))]), { type: 'setDefault', name: 'Alice Black', changes: { owner: 'M' } })
-    expect(showAnswers(other)).toEqual(['Alice Black, -, M'])
+    const other = run(startWith([ingFile(shops('Alice Black'))]), { type: 'setDefault', name: 'Alice Black', changes: { owner: 'B' } })
+    expect(showAnswers(other)).toEqual(['Alice Black, -, B'])
   })
 })
 
 describe('saved names', () => {
   it('are saved as they are, forgotten, and saved again', () => {
-    const changed = run(startWith([ingFile(shops('Bar Sunny'))], [BAR]), { type: 'setDefault', name: 'Bar Sunny', changes: { owner: 'M' } })
+    const changed = run(startWith([ingFile(shops('Bar Sunny'))], [BAR]), { type: 'setDefault', name: 'Bar Sunny', changes: { owner: 'B' } })
     expect(listSavedRules(changed.session.names)).toEqual([BAR])
     const saved = run(changed, { type: 'saveNames', names: ['bar sunny'] })
-    expect(listSavedRules(saved.session.names)).toEqual([{ ...BAR, owner: 'M' }])
+    expect(listSavedRules(saved.session.names)).toEqual([{ ...BAR, owner: 'B' }])
     expect(listChangedNames(saved.session)).toEqual([])
     const forgotten = run(saved, { type: 'forgetName', name: 'Bar Sunny' })
     expect(listSavedRules(forgotten.session.names)).toEqual([])
@@ -193,19 +217,19 @@ describe('loadRules', () => {
     const before = run(
       startWith([ingFile(shops('SUNNY*1', 'Market', 'Alice Black'))]),
       { type: 'renameGroup', from: 'SUNNY*1', to: 'bar sunny' },
-      { type: 'setDefault', name: 'Alice Black', changes: { owner: 'M' } },
+      { type: 'setDefault', name: 'Alice Black', changes: { owner: 'B' } },
     )
-    const loaded = run(before, { type: 'loadRules', rules: [BAR, MARKET] })
-    expect(showAnswers(loaded)).toEqual(['Bar Sunny, Bar, 2', 'Market, Groceries, F', 'Alice Black, -, M'])
+    const loaded = run(before, load({ rules: [BAR, MARKET] }))
+    expect(showAnswers(loaded)).toEqual(['Bar Sunny, Bar, both', 'Market, Groceries, A', 'Alice Black, -, B'])
     expect(listChangedNames(loaded.session)).toEqual(['Bar Sunny'])
-    expect(loaded.downloaded).toEqual([BAR, MARKET])
+    expect(loaded.downloaded).toEqual(before.downloaded)
   })
 
   it('never makes a name without letters, which could not be saved', () => {
     const history = startWith([ingFile([{ name: '' }])])
     const attempts = [
       { type: 'saveNames', names: [' '] },
-      { type: 'setDefault', name: '', changes: { owner: 'F' } },
+      { type: 'setDefault', name: '', changes: { owner: 'A' } },
       { type: 'addText', name: ' ', text: { match: 'exact', text: 'a' } },
     ] as const
     for (const action of attempts) expect(run(history, action)).toBe(history)
@@ -213,7 +237,7 @@ describe('loadRules', () => {
 
   it('changes nothing when the same file is loaded again', () => {
     const history = startWith([ingFile(shops('Bar Sunny'))], [BAR, MARKET])
-    expect(run(history, { type: 'loadRules', rules: [BAR, MARKET] }).session).toBe(history.session)
+    expect(run(history, load({ rules: [BAR, MARKET] })).session).toBe(history.session)
   })
 })
 
@@ -221,7 +245,7 @@ describe('saved rules', () => {
   const renamed = run(startWith([ingFile(shops('Bar Sunny', 'Market'))], [BAR, MARKET]), { type: 'renameGroup', from: 'Bar Sunny', to: 'Cafe' })
 
   it('never have the same name twice, also when the file with the old name is loaded again', () => {
-    const history = run(renamed, { type: 'loadRules', rules: [BAR] }, { type: 'clear', keep: 'settings' })
+    const history = run(renamed, load({ rules: [BAR] }), { type: 'clear', keep: 'settings' })
     expect(listSavedRules(history.session.names)).toEqual([BAR, MARKET])
     expect(readSession(parseJson(writeSession(history))).session).toEqual(history.session)
   })
@@ -230,7 +254,7 @@ describe('saved rules', () => {
     const history = run(renamed, { type: 'renameGroup', from: 'Market', to: 'Bar Sunny' }, { type: 'saveNames', names: ['Bar Sunny'] })
     const rules = listSavedRules(history.session.names)
     expect(rules).toEqual([{ ...MARKET, name: 'Bar Sunny' }])
-    expect(readNames(parseJson(writeNames(rules)))).toEqual({ rules, conflicts: [] })
+    expect(readConfig(parseJson(writeConfig({ settings: EMPTY_SETTINGS, rules })), EMPTY_SETTINGS)).toMatchObject({ rules, conflicts: [] })
   })
 })
 
@@ -238,7 +262,7 @@ it('a default category has no extra spaces, and a blank one is no default', () =
   const history = startWith([ingFile(shops('Bar Sunny'))], [BAR])
   expect(run(history, { type: 'setDefault', name: 'Bar Sunny', changes: { category: ' Dinners ' } }).session.names[0]?.category).toBe('Dinners')
   expect(run(history, { type: 'setDefault', name: 'Bar Sunny', changes: { category: '  ' } }).session.names[0]?.category).toBeNull()
-  expect(run(history, { type: 'setDefault', name: 'Bar Sunny', changes: { owner: 'F' } }).session.names[0]?.category).toBe('Bar')
+  expect(run(history, { type: 'setDefault', name: 'Bar Sunny', changes: { owner: 'A' } }).session.names[0]?.category).toBe('Bar')
 })
 
 it('a group has one spelling, also when the names of its movements have other capitals', () => {
@@ -248,7 +272,7 @@ it('a group has one spelling, also when the names of its movements have other ca
 
 it('the movements that join a name with "Exclude" are excluded too, and come back when it is turned off', () => {
   const history = run(startWith([ingFile(shops('Bar Sunny', 'Rent'))], [BAR, nameRule('Rent', 'rent', { exclude: true })]), { type: 'renameGroup', from: 'Bar Sunny', to: 'Rent' })
-  expect(rowOf(history, '1:2')).toMatchObject({ reason: 'by-default', answers: { category: 'Bar', owner: '2' } })
+  expect(rowOf(history, '1:2')).toMatchObject({ reason: 'by-default', answers: { category: 'Bar', owner: 'both' } })
   expect(rowOf(run(history, { type: 'setDefault', name: 'Rent', changes: { exclude: false } }), '1:2').state).toBe('ready')
 })
 
@@ -281,7 +305,7 @@ it('resolveName gives the name in use, whatever its capitals and spaces', () => 
 })
 
 it('keeps a movement excluded when its name joins one that is not', () => {
-  const start = startWith([ingFile([{ name: 'Rent' }, { name: 'Bar Sunny' }])], [nameRule('Rent', 'rent', { exclude: true }), nameRule('Bar Sunny', 'bar', { category: 'Bar', owner: '2' })])
+  const start = startWith([ingFile([{ name: 'Rent' }, { name: 'Bar Sunny' }])], [nameRule('Rent', 'rent', { exclude: true }), nameRule('Bar Sunny', 'bar', { category: 'Bar', owner: 'both' })])
   const { session } = run(start, { type: 'renameGroup', from: 'Rent', to: 'Bar Sunny' })
   expect(listSessionRows(session).map(({ answers, reason }) => [answers.name, reason])).toEqual([
     ['Bar Sunny', 'by-hand'],
@@ -290,7 +314,7 @@ it('keeps a movement excluded when its name joins one that is not', () => {
 })
 
 it('counts a movement again when a wrong text is taken away from an excluded name', () => {
-  const start = startWith([ingFile([{ name: 'Market 24' }])], [nameRule('Rent', 'rent', { exclude: true }), nameRule('Market 24', 'market 24', { category: 'Groceries', owner: '2' })])
+  const start = startWith([ingFile([{ name: 'Market 24' }])], [nameRule('Rent', 'rent', { exclude: true }), nameRule('Market 24', 'market 24', { category: 'Groceries', owner: 'both' })])
   const text = { match: 'exact', text: 'market 24' } as const
   const excluded = run(start, { type: 'addText', name: 'Rent', text })
   expect(listSessionRows(excluded.session).map(({ reason }) => reason)).toEqual(['by-default'])

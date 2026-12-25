@@ -1,11 +1,15 @@
 import { formatDay } from '../core/day.ts'
 import type { ExclusionReason } from '../core/exclusions.ts'
-import type { Source } from '../core/movement.ts'
+import { findEntry, type Default, type Recognition } from '../core/names.ts'
+import { OWNERS, type Letters } from '../core/owner.ts'
+import type { Session } from '../core/session.ts'
+import { SOURCE_IDS, SOURCES } from '../core/sources/sources.ts'
 import type { SaveState } from './session-store.ts'
 import type { Row, RowState } from '../core/row.ts'
 import type { Group, View } from '../core/view.ts'
 
-export const SOURCE_LABELS: Record<Source, string> = { ing: 'ING', satispay: 'Satispay' }
+/** All the sources in one text, such as `ING and Satispay`. */
+export const SOURCE_NAMES = new Intl.ListFormat('en').format(SOURCE_IDS.map((source) => SOURCES[source].label))
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: 'Saved in this browser',
@@ -20,10 +24,8 @@ export const STATE_LABELS: Record<RowState, string> = { review: 'To review', rea
 export const REASON_LABELS: Record<ExclusionReason, string> = {
   duplicate: 'already in another file',
   'not-approved': 'waiting or cancelled',
-  internal: 'transfer or savings',
   'between-us': 'between your accounts',
-  'excluded-text': 'text in the settings',
-  'by-default': 'always, by its name',
+  'by-default': 'by a rule',
   'by-hand': 'by you',
 }
 
@@ -64,7 +66,7 @@ export type Message = { number: number; text: string }
  */
 export function describeRow(row: Row): string {
   const { movement, part, parts } = row
-  const text = `${movement.name || movement.description || 'movement without a name'}, ${showDay(movement.date)}`
+  const text = `${movement.name || movement.description || movement.type}, ${showDay(movement.date)}`
   return parts > 1 ? `${text}, part ${part}` : text
 }
 
@@ -75,12 +77,55 @@ const NO_VALUE_LABELS: Partial<Record<View['groupBy'], string>> = { none: 'All m
  * Writes the heading of a group.
  * @param group - Movements that are together.
  * @param groupBy - What they have in common.
+ * @param letters - What stands for each person.
  */
-export function describeGroup(group: Group, groupBy: View['groupBy']): string {
+export function describeGroup(group: Group, groupBy: View['groupBy'], letters: Letters): string {
   const { value, isExcluded } = group
   if (isExcluded) return 'Excluded'
   if (value === null) return NO_VALUE_LABELS[groupBy] ?? ''
   if (groupBy === 'state') return Object.entries(STATE_LABELS).find(([state]) => state === value)?.[1] ?? ''
-  if (groupBy === 'holder') return `Account of ${value}`
-  return groupBy === 'owner' ? `For ${value}` : value
+  if (groupBy === 'holder') return `Account of ${findLetter(value, letters)}`
+  return groupBy === 'owner' ? `For ${findLetter(value, letters)}` : value
+}
+
+/**
+ * Finds what stands for a person, or for both.
+ * @param value - One of the values of "For".
+ * @param letters - What stands for each person.
+ */
+function findLetter(value: string, letters: Letters): string {
+  const owner = OWNERS.find((candidate) => candidate === value)
+  return owner ? letters[owner] : value
+}
+
+/**
+ * Says what a text looks for, such as `contains “rent” anywhere`.
+ * @param recognition - Text with its kind.
+ */
+export function describeRecognition(recognition: Recognition): string {
+  const { match, in: place, text } = recognition
+  const where = { name: '', type: ' in the type', anywhere: ' anywhere' }[place ?? 'name']
+  return `${match === 'exact' ? 'is' : 'contains'} “${text}”${where}`
+}
+
+/**
+ * Says what a rule does with its movements.
+ * @param rule - Default of a name.
+ * @param letters - What stands for each person.
+ */
+export function describeDefault(rule: Default, letters: Letters): string {
+  const { category, owner, exclude } = rule
+  if (exclude) return 'Excluded'
+  return [category ?? 'Ask the category', owner ? `for ${letters[owner]}` : 'ask who it is for'].join(', ')
+}
+
+/**
+ * Says that two names are one, and if the default of the one that stays excludes the movements of the other.
+ * @param session - Session before the change.
+ * @param from - Name that goes away.
+ * @param name - Name that stays.
+ */
+export function describeJoin(session: Session, from: string, name: string): string {
+  const isExcluding = findEntry(session.names, name)?.exclude && !findEntry(session.names, from)?.exclude
+  return `${from} joined to ${name}.${isExcluding ? ' Its movements are now excluded.' : ''}`
 }

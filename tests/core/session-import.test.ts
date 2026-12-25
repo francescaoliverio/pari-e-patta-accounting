@@ -4,7 +4,7 @@ import type { SessionHistory } from '../../src/core/session.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
 import { nameRule, rowOf, run, startWith } from '../support/session.ts'
 
-const RULES = [nameRule('Bar Turin', 'bar turin', { category: 'Bar', owner: '2' })]
+const RULES = [nameRule('Bar Turin', 'bar turin', { category: 'Bar', owner: 'both' })]
 const [APPROVED, CANCELLED, WAITING] = [{}, { status: 'Annullato' }, { status: 'In corso' }]
 
 /** Shows how each row counts. */
@@ -25,7 +25,7 @@ describe('a payment that is approved in one file and cancelled in another', () =
   it('is unlocked, and keeps the answers', () => {
     const locked = run(startWith([satispayFile([APPROVED])], RULES), { type: 'edit', ids: ['1:2'], changes: { note: 'mine' } }, { type: 'lock', ids: ['1:2'] })
     const history = run(locked, then(CANCELLED))
-    expect(rowOf(history, '1:2')).toMatchObject({ state: 'review', isLocked: false, isDisputed: true, answers: { category: 'Bar', owner: '2', note: 'mine' } })
+    expect(rowOf(history, '1:2')).toMatchObject({ state: 'review', isLocked: false, isDisputed: true, answers: { category: 'Bar', owner: 'both', note: 'mine' } })
     expect(run(history, { type: 'lock', ids: ['1:2'] })).toBe(history)
     expect(run(history, { type: 'undo' }).session).toBe(locked.session)
   })
@@ -38,11 +38,18 @@ describe('a payment that is approved in one file and cancelled in another', () =
     expect(show(run(history, { type: 'edit', ids: ['1:2'], changes: { exclusion: 'exclude' } }))[0]).toBe('1:2 excluded by-hand')
   })
 
-  it('stays excluded when it was excluded by hand, or when it is a transfer', () => {
+  it('stays excluded when it was excluded by hand, or by a rule', () => {
     const excluded = run(startWith([satispayFile([APPROVED])], RULES), { type: 'edit', ids: ['1:2'], changes: { exclusion: 'exclude' } }, then(CANCELLED))
     expect(show(excluded)[0]).toBe('1:2 excluded by-hand')
     const internal = { type: 'Dalla Banca' }
-    expect(show(run(startWith([satispayFile([internal])]), then({ ...internal, ...CANCELLED })))[0]).toBe('1:2 excluded internal')
+    expect(
+      show(
+        run(
+          startWith([satispayFile([internal])], [nameRule('Top-up', 'x', { exclude: true, recognizedBy: [{ match: 'exact', in: 'type', text: 'dalla banca' }] })]),
+          then({ ...internal, ...CANCELLED }),
+        ),
+      )[0],
+    ).toBe('1:2 excluded by-default')
   })
 })
 
@@ -84,7 +91,7 @@ it('leaves a locked row as it is when the same file comes again', () => {
 })
 
 describe('a locked payment with a status never seen before', () => {
-  const settled = { category: 'Bar', owner: '2' } as const
+  const settled = { category: 'Bar', owner: 'both' } as const
   const locked = run(startWith([satispayFile([{ status: 'Suspended' }])]), { type: 'edit', ids: ['1:2'], changes: settled }, { type: 'lock', ids: ['1:2'] })
 
   it('goes to review when it is cancelled, or the expense would be counted without a word', () => {

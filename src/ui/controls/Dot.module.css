@@ -8,4 +8,13 @@
     background: var(--color-warning);
     forced-color-adjust: none;
   }
+
+  .words {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-s);
+    font-weight: 400;
+    white-space: nowrap;
+  }
 }

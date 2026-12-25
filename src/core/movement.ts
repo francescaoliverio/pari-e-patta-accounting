@@ -32,8 +32,8 @@ export type UnreadableRow = { line: number; reason: string; text: string }
 /** Everything found in a file: every row is in exactly one of the lists. */
 export type ImportedRows = { movements: Movement[]; balanceRows: BalanceRow[]; unreadable: UnreadableRow[] }
 
-/** One of the two people, with the letter used in the sheet. */
-export type Person = 'F' | 'M'
+/** One of the two people. The letter used in the sheet is in the settings. */
+export type Person = 'A' | 'B'
 
 export type Source = 'ing' | 'satispay'
 

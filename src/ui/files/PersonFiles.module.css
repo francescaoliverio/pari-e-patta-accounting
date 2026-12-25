@@ -9,7 +9,16 @@
     background: var(--color-card);
   }
 
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
   .letter {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     font-size: 4rem;
     font-weight: 800;
     line-height: 1;

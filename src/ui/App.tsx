@@ -1,30 +1,36 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { areSameRules, listSavedRules } from '../core/names.ts'
+import { isSameSettings, listLetters } from '../core/settings.ts'
 import { listSessionRows } from '../core/session-rows.ts'
 import styles from './App.module.css'
+import { ConfigScreen } from './config/ConfigScreen.tsx'
 import { FilesScreen } from './files/FilesScreen.tsx'
 import { useFileActions } from './files/useFileActions.ts'
 import { Icon } from './controls/icons/Icon.tsx'
 import { useStrayDrops } from './files/useStrayDrops.ts'
 import { Header } from './Header.tsx'
 import { SAVE_LABELS, type Message } from './labels.ts'
+import { LettersContext } from './letters.ts'
 import { MovementsScreen } from './movements/MovementsScreen.tsx'
 import { isTextField } from './text-field.ts'
 import { useSession } from './useSession.ts'
 
-/** The whole app: the header and one of the two screens. */
+const SCREEN_LABELS = { files: 'Files', movements: 'Movements', config: 'Settings and rules' }
+
+/** The whole app: the header and one of the three screens. */
 export function App() {
   const tools = useSession()
   const { history, dispatch, saveState, clearCount } = tools
   const { session, past } = history
-  const [screen, setScreen] = useState<'files' | 'movements'>(session.files.length > 0 ? 'movements' : 'files')
+  const [screen, setScreen] = useState<keyof typeof SCREEN_LABELS>(session.files.length > 0 ? 'movements' : 'files')
   const [message, setMessage] = useState<Message>({ number: 0, text: '' })
   const main = useRef<HTMLElement>(null)
   const rows = useMemo(() => listSessionRows(session), [session])
 
   /** Shows a message and has it read aloud. */
   const announce = useCallback((text: string) => setMessage(({ number }) => ({ number: number + 1, text })), [])
-  const actions = useFileActions({ dispatch, announce, clearCount })
+  const actions = useFileActions({ dispatch, announce, settings: session.settings, clearCount })
+  const letters = useMemo(() => listLetters(session.settings), [session.settings])
   useStrayDrops()
 
   /** Goes back by one change. */
@@ -35,7 +41,7 @@ export function App() {
     announce('Undone.')
     // It can take away the file whose rows had the focus. The movements look for a better place by themselves
     setTimeout(() => {
-      if (screen === 'files' && document.activeElement === document.body) main.current?.focus({ preventScroll: true })
+      if (screen !== 'movements' && document.activeElement === document.body) main.current?.focus({ preventScroll: true })
     })
   }
 
@@ -59,30 +65,30 @@ export function App() {
   }, [screen])
 
   return (
-    <div className={styles.app}>
-      <Header
-        onFiles={screen === 'files' ? undefined : () => setScreen('files')}
-        hasUnsavedRules={!areSameRules(listSavedRules(session.names), history.downloaded)}
-        canUndo={past.length > 0}
-        onUndo={undo}
-      />
-      {screen === 'movements' && saveState !== 'saved' && (
-        <p className={styles.unsaved}>
-          <Icon name="warning" />
-          {SAVE_LABELS[saveState]}
-        </p>
-      )}
-      <main ref={main} className={styles.main} tabIndex={-1} aria-label={screen === 'files' ? 'Files' : 'Movements'}>
-        {screen === 'files' ? (
-          <FilesScreen tools={tools} rows={rows} actions={actions} announce={announce} onGo={() => setScreen('movements')} />
-        ) : (
-          <MovementsScreen history={history} rows={rows} dispatch={dispatch} announce={announce} message={message} onFiles={() => setScreen('files')} />
+    <LettersContext value={letters}>
+      <div className={styles.app}>
+        <Header
+          onFiles={screen === 'files' ? undefined : () => setScreen('files')}
+          hasUnsavedConfig={!areSameRules(listSavedRules(session.names), history.downloaded.rules) || !isSameSettings(session.settings, history.downloaded.settings)}
+          canUndo={past.length > 0}
+          onUndo={undo}
+        />
+        {screen !== 'files' && saveState !== 'saved' && (
+          <p className={styles.unsaved}>
+            <Icon name="warning" />
+            {SAVE_LABELS[saveState]}
+          </p>
         )}
-      </main>
-      <output className="visually-hidden">
-        <span key={message.number}>{message.text}</span>
-      </output>
-    </div>
+        <main ref={main} className={styles.main} tabIndex={-1} aria-label={SCREEN_LABELS[screen]}>
+          {screen === 'files' && <FilesScreen tools={tools} rows={rows} actions={actions} announce={announce} onGo={() => setScreen('movements')} onEdit={() => setScreen('config')} />}
+          {screen === 'config' && <ConfigScreen history={history} dispatch={dispatch} announce={announce} message={message} onFiles={() => setScreen('files')} />}
+          {screen === 'movements' && <MovementsScreen history={history} rows={rows} dispatch={dispatch} announce={announce} message={message} onFiles={() => setScreen('files')} />}
+        </main>
+        <output className="visually-hidden">
+          <span key={message.number}>{message.text}</span>
+        </output>
+      </div>
+    </LettersContext>
   )
 }
 

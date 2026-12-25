@@ -1,9 +1,9 @@
+import { readConfig, type LoadedConfig } from '../core/config-file.ts'
 import { FileError } from '../core/file-error.ts'
 import { parseJson } from '../core/json.ts'
 import type { ImportedRows, Source } from '../core/movement.ts'
-import { readNames, type NamesFile } from '../core/names-file.ts'
 import { readSession, type SavedSession } from '../core/session-file.ts'
-import { readSettings, type Settings } from '../core/settings.ts'
+import type { Settings } from '../core/settings.ts'
 import { readBankFile } from '../files/bank-file.ts'
 import { decodeText } from '../files/text.ts'
 
@@ -11,7 +11,7 @@ import { decodeText } from '../files/text.ts'
 export type Loaded<Content> = { content: Content } | { problems: string[] }
 
 /**
- * Reads an export of ING or Satispay.
+ * Reads an export of one of the sources.
  * @param file - File chosen by the user.
  */
 export function loadBankFile(file: File): Promise<Loaded<ImportedRows & { source: Source }>> {
@@ -19,19 +19,12 @@ export function loadBankFile(file: File): Promise<Loaded<ImportedRows & { source
 }
 
 /**
- * Reads the settings.
+ * Reads a file with settings and rules, or one of the older two.
  * @param file - File chosen by the user.
+ * @param current - Settings in use.
  */
-export function loadSettings(file: File): Promise<Loaded<Settings>> {
-  return load(async () => readSettings(await readJson(file)))
-}
-
-/**
- * Reads the names with their rules.
- * @param file - File chosen by the user.
- */
-export function loadNames(file: File): Promise<Loaded<NamesFile>> {
-  return load(async () => readNames(await readJson(file)))
+export function loadConfig(file: File, current: Settings): Promise<Loaded<LoadedConfig>> {
+  return load(async () => readConfig(await readJson(file), current))
 }
 
 /**
