@@ -8,7 +8,7 @@ import { addRecommended } from './recommended.ts'
 import type { Row } from './row.ts'
 import { editRows, lockRows, splitMovement, unlockRows } from './session-edits.ts'
 import { addExclusions, addText, changeSettings, loadRules, nameRows, removeName, removeText, renameGroup, saveNames, forgetName, setDefault } from './session-names.ts'
-import { EMPTY_SETTINGS, type Settings } from './settings.ts'
+import { EMPTY_SETTINGS, isSameSettings, type Settings } from './settings.ts'
 import type { Splits } from './splits.ts'
 
 /** What the user decided about a movement. `null` means no decision: the defaults and the automatic exclusions apply. */
@@ -200,6 +200,14 @@ function startAgain(history: SessionHistory): SessionHistory {
  */
 export function takeConfig(session: Session): Config {
   return { settings: session.settings, rules: listSavedRules(session.names) }
+}
+
+/**
+ * Tells whether there are settings or rules, from a file or written by hand.
+ * @param session - Current session.
+ */
+export function hasConfig(session: Session): boolean {
+  return session.names.length > 0 || !isSameSettings(session.settings, EMPTY_SETTINGS)
 }
 
 /**

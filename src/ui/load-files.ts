@@ -4,6 +4,7 @@ import { parseJson } from '../core/json.ts'
 import type { ImportedRows, Source } from '../core/movement.ts'
 import { readSession, type SavedSession } from '../core/session-file.ts'
 import type { Settings } from '../core/settings.ts'
+import type { makeDemo } from '../demo/demo.ts'
 import { readBankFile } from '../files/bank-file.ts'
 import { decodeText } from '../files/text.ts'
 
@@ -33,6 +34,11 @@ export function loadConfig(file: File, current: Settings): Promise<Loaded<Loaded
  */
 export function loadSessionFile(file: File): Promise<Loaded<SavedSession>> {
   return load(async () => readSession(await readJson(file)))
+}
+
+/** Makes the invented month. Its code is downloaded only now. */
+export function loadDemo(): Promise<Loaded<ReturnType<typeof makeDemo>>> {
+  return load(async () => (await import('../demo/demo.ts')).makeDemo())
 }
 
 /**

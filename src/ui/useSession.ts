@@ -13,7 +13,7 @@ export type SessionTools = {
   /** Text of a session that could not be read. */
   damaged: string | null
   onForgetDamaged: () => void
-  /** Starts again in all the tabs, with the settings and the saved names or with nothing. */
+  /** Starts again in all the tabs, with the settings and the saved names, with nothing, or with what was there before the demo. */
   onClear: (keep: Kept) => void
   /** How many times it started again: what was being read before does not belong to the new session. */
   clearCount: number
@@ -26,8 +26,7 @@ export function useSession(): SessionTools {
   const [saveState, setSaveState] = useState(stored.state)
   const [damaged, setDamaged] = useState(stored.damaged)
   const [clearCount, setClearCount] = useState(0)
-  const { session, downloaded, period, demo } = history
-  const text = useMemo(() => describeSession({ session, downloaded, period, demo, past: [] }), [session, downloaded, period, demo])
+  const text = useMemo(() => describeSession(history), [history])
   /** What is in the browser now. A tab writes only what is different, or two tabs would answer each other forever. */
   const lastText = useRef(text)
 
@@ -65,8 +64,15 @@ export function useSession(): SessionTools {
     setClearCount((count) => count + 1)
   }
 
+  /** Starts again like another tab. */
+  const handleCleared = (keep: Kept) => {
+    // After the demo the other tab may already have added and saved a file of the user: this one must not write over it
+    if (keep === 'beforeDemo') lastText.current = describeSession(sessionReducer(history, { type: 'clear', keep }))
+    clear(keep)
+  }
+
   // If saving did not work, what is in the browser is older than the page
-  const tellOtherTabs = useOtherTabs({ onFound: follow, onCleared: clear, canCheck: saveState === 'saved' })
+  const tellOtherTabs = useOtherTabs({ onFound: follow, onCleared: handleCleared, canCheck: saveState === 'saved' })
 
   /** Deletes the session that could not be read, and uses the room it leaves. */
   const onForgetDamaged = () => {
@@ -117,7 +123,7 @@ function useOtherTabs({ onFound, onCleared, canCheck }: OtherTabs): (keep: Kept)
     }
     /** Starts again like the other tab. */
     const handleMessage = ({ data }: MessageEvent<unknown>) => {
-      if (data === 'settings' || data === 'nothing') handleCleared(data)
+      if (data === 'settings' || data === 'nothing' || data === 'beforeDemo') handleCleared(data)
     }
     /** Looks again when the tab comes back. */
     const handleVisibility = () => checkAgain()

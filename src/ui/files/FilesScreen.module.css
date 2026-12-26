@@ -21,4 +21,11 @@
     gap: var(--space-4) var(--space-8);
     margin-block-start: auto;
   }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+  }
 }
