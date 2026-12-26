@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type Dispatch } from 'react'
+import { useState, type Dispatch } from 'react'
 import type { Person } from '../../core/movement.ts'
 import type { SessionAction } from '../../core/session.ts'
 import type { Settings } from '../../core/settings.ts'
 import { showCount } from '../labels.ts'
 import { loadBankFile, loadConfig, loadSessionFile, type Loaded } from '../load-files.ts'
+import { useFileQueue, useLatest } from './useFileQueue.ts'
 
 /** A bank file that was not imported, with the reasons. */
 export type RefusedFile = { holder: Person; name: string; problems: string[] }
@@ -38,22 +39,9 @@ type Props = {
 export function useFileActions({ dispatch, announce, settings, clearCount }: Props): FileActions {
   const [{ notes, count }, setState] = useState({ notes: NO_NOTES, count: clearCount })
   if (count !== clearCount) setState({ notes: NO_NOTES, count: clearCount })
-  const currentCount = useRef(clearCount)
-  useLayoutEffect(() => {
-    currentCount.current = clearCount
-  }, [clearCount])
   // Two old files can be chosen one after the other, and the second is read before the page has the settings of the first
-  const known = useRef(settings)
-  useLayoutEffect(() => {
-    known.current = settings
-  }, [settings])
-  const lastTask = useRef(Promise.resolve())
-
-  /** Waits for what is already being read, so that files never arrive in a different order. */
-  const run = (task: (isCurrent: () => boolean) => Promise<void>) => {
-    const start = currentCount.current
-    lastTask.current = lastTask.current.then(() => task(() => start === currentCount.current))
-  }
+  const knownRef = useLatest(settings)
+  const run = useFileQueue(clearCount)
 
   /** Changes some of the notes. */
   const setNotes = (change: (notes: FileNotes) => FileNotes) => setState((state) => ({ ...state, notes: change(state.notes) }))
@@ -73,7 +61,7 @@ export function useFileActions({ dispatch, announce, settings, clearCount }: Pro
     if (!isCurrent()) return
     const hasFailed = 'problems' in loaded
     if (!hasFailed) dispatch(loaded.content.action)
-    if (!hasFailed && loaded.content.settings) known.current = loaded.content.settings
+    if (!hasFailed && loaded.content.settings) knownRef.current = loaded.content.settings
     const lines = hasFailed ? ['This file was not loaded.', ...loaded.problems] : loaded.content.notes
     // A new session has nothing to do with the files of the one before
     setNotes((current) => ({ ...(kind === 'session' && !hasFailed ? NO_NOTES : current), [kind]: lines }))
@@ -83,7 +71,7 @@ export function useFileActions({ dispatch, announce, settings, clearCount }: Pro
   /** Imports the bank files of a person. */
   const onImport = (files: File[], holder: Person) => run((isCurrent) => importFiles(files, holder, isCurrent))
   /** Loads settings and rules. */
-  const onConfig = (file: File) => run((isCurrent) => loadOne('config', readConfigChange(file, known.current), isCurrent))
+  const onConfig = (file: File) => run((isCurrent) => loadOne('config', readConfigChange(file, knownRef.current), isCurrent))
   /** Opens a saved session. */
   const onSession = (file: File) => run((isCurrent) => loadOne('session', readSessionChange(file), isCurrent))
   /** Forgets what was wrong with the files. */
