@@ -4,22 +4,33 @@ import type { Row } from '../../core/row.ts'
 import { hasAccountNames, type Settings } from '../../core/settings.ts'
 import { FOCUS_LINE } from '../controls/focus-group.ts'
 import { MainButton } from '../controls/MainButton.tsx'
-import { showCount } from '../labels.ts'
+import { showCount, type Message } from '../labels.ts'
 import { useLetters } from '../letters.ts'
 import styles from './BottomBar.module.css'
 
 const TAB_LABELS = { expenses: 'Expenses', income: 'Income' }
 
-type Props = { rows: readonly Row[]; settings: Settings; period: Period; announce: (message: string) => void; message: string }
+type Props = {
+  rows: readonly Row[]
+  settings: Settings
+  period: Period
+  announce: (message: string) => void
+  /** Last thing that was said. */
+  message: Message
+  /** Number of the message when the screen opened. What was said until then is about another screen. */
+  firstNumber: number
+}
 
 /** Copies the locked movements of the period, in four blocks to paste in the sheet. */
-export function CopyBar({ rows, settings, period, announce, message }: Props) {
+export function CopyBar({ rows, settings, period, announce, message, firstNumber }: Props) {
   const { blocks, unlocked } = exportRows(rows, settings, period)
   const letters = useLetters()
   const canCopy = hasAccountNames(settings)
   const start = canCopy
     ? 'Copy the movements marked as done, then paste them in the sheet.'
     : 'Write the names of the two people in the settings to copy: without them, the transfers between you would be expenses.'
+
+  const said = message.number > firstNumber ? message.text : ''
 
   /** Copies a block, and says how many movements are left out. */
   const copy = ({ holder, count, text }: Block) => {
@@ -37,7 +48,7 @@ export function CopyBar({ rows, settings, period, announce, message }: Props) {
 
   return (
     <div className={styles.copy}>
-      <p>{canCopy ? message || start : start}</p>
+      <p>{canCopy ? said || start : start}</p>
       <div className={styles.buttons} {...FOCUS_LINE}>
         {blocks
           .toSorted((first, second) => first.tab.localeCompare(second.tab))

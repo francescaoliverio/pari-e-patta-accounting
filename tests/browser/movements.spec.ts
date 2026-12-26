@@ -7,6 +7,21 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Go to the movements' }).click()
 })
 
+test('the bar at the bottom says only what happens on this screen', async ({ page }) => {
+  const bar = page.getByRole('region', { name: 'Copy', exact: true })
+  const start = bar.getByText('Copy the movements marked as done, then paste them in the sheet.')
+  await expect(start).toBeVisible()
+  await page.getByRole('button', { name: 'Lock the complete ones of Bar Turin' }).click()
+  await expect(bar.getByText('3 movements locked.')).toBeVisible()
+  // What was said before a selection is still there after it, and no longer when the screen opens again
+  await page.getByLabel('Select all of Market 24').check()
+  await page.getByRole('button', { name: 'Clear the selection' }).click()
+  await expect(bar.getByText('3 movements locked.')).toBeVisible()
+  await page.getByRole('button', { name: /^Files, settings and rules/ }).click()
+  await page.getByRole('button', { name: 'Go to the movements' }).click()
+  await expect(start).toBeVisible()
+})
+
 test('a letter on a menu of the selection does not change the movements', async ({ page }) => {
   await page.getByLabel('Select all of Bar Turin').check()
   await page.getByLabel('Category for the selected movements').press('s')
