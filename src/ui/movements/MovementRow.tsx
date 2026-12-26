@@ -37,7 +37,7 @@ export const MovementRow = memo(function MovementRow({ row, showsName, isSelecte
           }}
         />
       </td>
-      <td>{showDay(row.movement.date)}</td>
+      <td className={styles.short}>{showDay(row.movement.date)}</td>
       {showsName && <NameCell row={row} label={label} actions={actions} />}
       <FileCells row={row} />
       {isFixed ? <FixedAnswers row={row} /> : <AnswerFields row={row} label={label} categories={categories} actions={actions} />}
@@ -85,7 +85,7 @@ function FileCells({ row }: { row: Row }) {
         )}
       </th>
       <td>{letters[file.holder]}</td>
-      <td>{SOURCES[file.source].label}</td>
+      <td className={styles.short}>{SOURCES[file.source].label}</td>
     </>
   )
 }
@@ -150,7 +150,7 @@ function AnswerFields({ row, label, categories, actions }: RowProps & Pick<Props
   const ids = [row.id]
   return (
     <>
-      <td>
+      <td className={styles.category}>
         <select aria-label={`Category of ${label}`} value={category} onChange={(event) => actions.change({ type: 'edit', ids, changes: { category: event.currentTarget.value } }, 'Category changed.')}>
           <CategoryOptions categories={categories} empty="Choose" />
         </select>
