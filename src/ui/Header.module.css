@@ -7,13 +7,6 @@
     padding: var(--space-4) var(--space-page);
   }
 
-  .title {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
   /* On a phone the logo is enough to see. Who listens still finds the name in the heading */
   .name {
     @media (width < 30rem) {
