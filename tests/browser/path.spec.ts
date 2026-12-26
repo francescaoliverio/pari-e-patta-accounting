@@ -1,20 +1,10 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { checkPage } from './check-page.ts'
 import { findStrangeColors } from './colors.ts'
 import { loadMonth } from './month.ts'
 
 // Tall, so that the bar at the bottom covers nothing
 test.use({ viewport: { width: 1440, height: 2400 }, permissions: ['clipboard-read', 'clipboard-write'] })
-
-/**
- * Checks the accessibility and the colors of the page as it is now.
- * @param page - Any screen, with the open dialog if there is one.
- */
-async function checkPage(page: Page): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
-  expect.soft(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(', ')}`)).toEqual([])
-  expect.soft(await findStrangeColors(page)).toEqual([])
-}
 
 /**
  * Selects a whole group and gives it a category and an owner.
