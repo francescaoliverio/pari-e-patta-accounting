@@ -73,6 +73,22 @@ Starting from recent browsers is a choice, for two reasons.
 
 Where only a smaller feature is missing, the app still works. For example, a browser that cannot style the menus shows its own.
 
+## Lighthouse
+
+| Category | Mobile | Desktop |
+| --- | --- | --- |
+| Performance | 100 | 96 |
+| Accessibility | 100 | 100 |
+| Best Practices | 100 | 100 |
+| SEO | 91 | 91 |
+| Agentic Browsing | 2 of 4 | 2 of 4 |
+
+Measured on 26 December 2026 with Lighthouse 13.9.1, on the first page of the [live site](https://pari-e-patta.francesca-oliverio.workers.dev/), before any file is loaded, and before the app had invented data to try. Each column is the median of three runs.
+
+SEO loses its points on `robots.txt`. The site has a valid one, but Lighthouse asks for it from inside the page, where the security policy blocks every connection.
+
+The full reports are in [docs/lighthouse/mobile.html](./docs/lighthouse/mobile.html) and [docs/lighthouse/desktop.html](./docs/lighthouse/desktop.html). GitHub shows them as code: download them and open them in a browser.
+
 ## Getting started
 
 You need Node 26 or newer.

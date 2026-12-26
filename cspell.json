@@ -74,5 +74,5 @@
     "USCITE",
     "wght"
   ],
-  "ignorePaths": [".git", "tests/fixtures", "package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
+  "ignorePaths": [".git", "docs/lighthouse", "tests/fixtures", "package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
 }
