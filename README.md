@@ -47,9 +47,35 @@ Files are read in the browser and never uploaded: a Content Security Policy bloc
 
 This repo contains only invented data. A pre-commit hook stops real IBANs, bank exports or JSON data outside `tests/fixtures/`, and words that are not in English.
 
+## Built with
+
+React, TypeScript and Vite, with plain CSS. React and the font are the only packages that reach the browser: Excel files are read with the APIs of the browser itself. Tests with Vitest, Playwright and axe. Versions are in `package.json`.
+
+## Browser support
+
+The app needs Chrome or Edge 144, Firefox 139, Safari 27.3, or a newer version. An older browser shows a page that says it, and no file is read.
+
+Starting from recent browsers is a choice, for two reasons.
+
+**To learn.** With this project I wanted to study the JavaScript and CSS of today, not the ones of some years ago. It is a tool for my own use, so I could afford it. `Temporal`, the feature that sets the limit, has been in all the main browsers since December 2026, when Safari added it. I expect most people to have it within a year. [Baseline](https://web-platform-dx.github.io/web-features-explorer/features/temporal/) is more careful, and will call it widely available in June 2029.
+
+**Because these features solve real problems here:**
+
+| Feature | What it brings |
+| --- | --- |
+| `Temporal` | Days without a time or a time zone, so a movement can never slip to the day before. Comparing and counting days needs no library |
+| `light-dark()` | Each color is written once, with its light and its dark value side by side |
+| `@layer` | The order of the layers decides which style wins, so a single class is enough to change a base style |
+| `<dialog>` | The browser keeps the focus inside, closes with Esc and gives the focus back |
+| `field-sizing` and styled `<select>` | Fields as wide as their content, and menus with the colors of the app |
+| `DecompressionStream` | Excel files are zip files, and the browser opens them without a library |
+| `Map.groupBy` and the new methods of `Set` | Groups and selections in one line, without changing the original data |
+
+Where only a smaller feature is missing, the app still works. For example, a browser that cannot style the menus shows its own.
+
 ## Getting started
 
-You need Node 26 or newer, and a browser with `Temporal`: Chrome 144, Firefox 139, Safari 27.3 or newer.
+You need Node 26 or newer.
 
 ```sh
 npm install
@@ -146,3 +172,13 @@ The rest of the app takes names, filters and help from there.
 ## Deployment
 
 The app runs on Cloudflare Workers with static assets. Every push to `main` triggers a build and a deploy.
+
+## How it was made
+
+This app comes from a need of my own: copying hundreds of movements by hand, a few times a year, into the sheet of our shared expenses. It started in April 2026 as a Python script for the terminal. This web app is its upgrade, planned again from the start in December 2026.
+
+I planned it and made its decisions: what it does, its architecture, how it treats the data, and how it looks. Claude helped me to research, compare solutions and question my ideas, and Claude Code wrote the code, under my supervision.
+
+Most of the work came before the code. Requirements, data model, project rules and interface were discussed one by one and written in a plan, with the reason for each choice. Then every part became a detailed task, with its tests, automatic checks and reviews. Proposals and reviews went both ways, and the last word was always mine.
+
+The main choices, with what I set aside and where each idea came from, are in [docs/decisions.md](./docs/decisions.md).
