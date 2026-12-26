@@ -11,6 +11,28 @@ Italian for _all square_. Turns bank exports into shared expenses for two people
 
 The app reads ING and Satispay exports, helps classify the movements, and copies them as rows ready for a Google Sheet.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/movements-dark.png">
+  <img src="./assets/movements-light.png" alt="The movements of an invented month, in groups by name. The group Market 24 is open and shows three rows with date, account, category, who they are for and amount. The other groups are closed, each with its state: ready, done, excluded or to review. On the left there are the filters, at the bottom the buttons that copy expenses and income of each person.">
+</picture>
+
+<details>
+<summary>More screenshots</summary>
+
+**Files**
+
+<img src="./assets/files.png" alt="The first screen, with an area for the files of Alice and one for the files of Billie. Each one has an ING file and a Satispay file, with their days, how many movements they have and a label that says that the balance matches. Below there are the settings and rules and the session.">
+
+**Settings and rules**
+
+<img src="./assets/settings-and-rules.png" alt="The settings, in four sections: people, categories, names from the bank and rules. The rules are open: each row has the name, the category with who it is for, and the text that the rule looks for. Some rules exclude the movements instead.">
+
+**Movements on a phone**
+
+<img src="./assets/movements-phone.png" alt="The movements on a narrow screen. The filters are behind a button, and each group takes two rows: the name above, its state and amount below." width="390">
+
+</details>
+
 ## How it works
 
 1. **Load** the bank files of each person, and the file with settings and rules if there is one.
