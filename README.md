@@ -90,8 +90,9 @@ Two older formats can be loaded too: settings and rules in two files, and rules 
 | `npm run format` | Format all files |
 | `npm run spell` | Check that names, comments and docs are in English |
 | `npm run unused` | List unused files, exports and dependencies |
+| `npm run screenshots` | Take the screenshots of this page again, from the invented data of the app |
 
-The browser tests are not in the CI. The first time they need `npx playwright install chromium`.
+The browser tests are not in the CI. The first time, both they and the screenshots need `npx playwright install chromium`.
 
 `npm install` also turns on the pre-commit hook in `.githooks/`.
 
@@ -107,7 +108,7 @@ The browser tests are not in the CI. The first time they need `npx playwright in
 | `tests/` | Tests, invented files and the generator of movements. `tests/browser/` runs in a real browser |
 | `public/` | Security policy, icons, image of the link preview, and the theme chosen before the page is drawn |
 | `assets/` | Image of this page |
-| `scripts/` | Check for private data, that runs before a commit |
+| `scripts/` | Check for private data, that runs before a commit, and screenshots |
 
 ## Another bank or service
 
