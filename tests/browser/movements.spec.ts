@@ -280,7 +280,15 @@ test('the bar shows what the selected movements have in common, and stays while 
   await note.fill('dinner in Milan')
   await page.keyboard.press('Enter')
   await expect(note).toBeFocused()
-  await owner.selectOption('M')
+  const bar = page.getByRole('region', { name: 'Selected movements' })
+  for (const [choice, said] of [
+    ['', '3 movements without a “For” of their own.'],
+    ['2', '“For” is now 2 in 3 movements.'],
+    ['M', '“For” is now M in 3 movements.'],
+  ] as const) {
+    await owner.selectOption(choice === '' ? '' : { label: choice })
+    await expect(bar.getByText(said, { exact: true })).toBeVisible()
+  }
   await expect(page.getByText('3 movements selected')).toBeVisible()
   await expect(note).toHaveValue('dinner in Milan')
   await expect(owner.locator('option:checked')).toHaveText('M')
