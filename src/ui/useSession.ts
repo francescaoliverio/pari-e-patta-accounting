@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState, type Dispatch } from 'react'
-import { EMPTY_HISTORY, sessionReducer, type SessionAction, type SessionHistory } from '../core/session.ts'
+import { EMPTY_HISTORY, sessionReducer, type Kept, type SessionAction, type SessionHistory } from '../core/session.ts'
 import { describeSession, forgetDamaged, loadSession, parseSession, saveSession, SESSION_KEY, type SaveState } from './session-store.ts'
 
 /** Gives the storage of the browser. It fails where the storage is blocked. */
@@ -19,8 +19,6 @@ export type SessionTools = {
   clearCount: number
 }
 
-type Kept = 'settings' | 'nothing'
-
 /** Holds the session, saves it in the browser after each change, and follows what another tab does. */
 export function useSession(): SessionTools {
   const [stored] = useState(() => loadSession(getStorage))
@@ -28,8 +26,8 @@ export function useSession(): SessionTools {
   const [saveState, setSaveState] = useState(stored.state)
   const [damaged, setDamaged] = useState(stored.damaged)
   const [clearCount, setClearCount] = useState(0)
-  const { session, downloaded, period } = history
-  const text = useMemo(() => describeSession({ session, downloaded, period, past: [] }), [session, downloaded, period])
+  const { session, downloaded, period, demo } = history
+  const text = useMemo(() => describeSession({ session, downloaded, period, demo, past: [] }), [session, downloaded, period, demo])
   /** What is in the browser now. A tab writes only what is different, or two tabs would answer each other forever. */
   const lastText = useRef(text)
 
@@ -51,7 +49,7 @@ export function useSession(): SessionTools {
     }
     lastText.current = saved && describeSession({ ...saved, past: [] })
     setSaveState('saved')
-    if (saved) dispatch({ type: 'open', saved })
+    if (saved) dispatch({ type: 'follow', saved })
   }
 
   /** Starts again in this tab. */
