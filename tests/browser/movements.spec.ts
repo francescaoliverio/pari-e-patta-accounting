@@ -76,6 +76,7 @@ test('the filters are in columns above the list, or beside it, and never one col
   const place = async (element = filters) => (await element?.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
   for (const width of [1440, 960, 959, 893, 640, 390, 360]) {
     await page.setViewportSize({ width, height: 900 })
+    if (width === 959) await page.getByRole('button', { name: 'Filters', exact: true }).click()
     const [all, last, other, field] = [await place(filters), await place(status), await place(source), await place(list)]
     if (width >= 960) expect(all.x + all.width).toBeLessThan(field.x)
     else {

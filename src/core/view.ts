@@ -45,13 +45,14 @@ export type Places = ReadonlyMap<string, Row>
 const NAME_ORDER = new Intl.Collator('it')
 
 /**
- * Tells whether some filters or some days are chosen. The search is not a filter.
+ * Counts the filters that are chosen. The two days are one filter, and the search is not one.
  * @param filters - Chosen filters.
  * @param period - Chosen days.
  */
-export function hasFilters(filters: Filters, period: Period): boolean {
+export function countFilters(filters: Filters, period: Period): number {
   const { state, holder, owner, source } = filters
-  return [state, holder, owner, source].some((choice) => choice !== 'all') || period.from !== null || period.to !== null
+  const hasDays = period.from !== null || period.to !== null
+  return [state, holder, owner, source].filter((choice) => choice !== 'all').length + (hasDays ? 1 : 0)
 }
 
 /**
