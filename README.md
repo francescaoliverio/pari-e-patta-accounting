@@ -167,11 +167,13 @@ The browser tests are not in the CI. The first time, both they and the screensho
 | `src/core/` | Parsing, checks, rules, session and export, without DOM or React |
 | `src/core/sources/` | Everything that depends on ING and Satispay, one file each, and the recommended rules |
 | `src/files/` | From the bytes of a file to text or rows, with the browser APIs |
+| `src/demo/` | The invented month that the first screen can load, with its settings and rules |
 | `src/ui/` | React interface: `files/`, `config/` and `movements/` are the three screens, and `controls/` is shared |
 | `src/styles/` | Palette, roles of the colors and base styles |
 | `tests/` | Tests, invented files and the generator of movements. `tests/browser/` runs in a real browser |
 | `public/` | Security policy, icons, image of the link preview, and the theme chosen before the page is drawn |
-| `assets/` | Image of this page |
+| `assets/` | Images of this page |
+| `docs/` | Decisions behind the app, and Lighthouse reports |
 | `scripts/` | Check for private data, that runs before a commit, and screenshots |
 
 ## Another bank or service
