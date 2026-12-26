@@ -1,6 +1,6 @@
 import styles from './Logo.module.css'
 
-/** Draws the logo. It is only a decoration: the name of the app is always next to it. Its eyes need at least 32 pixels. */
+/** Draws the logo. It is only a decoration: the name of the app is always next to it, or in the same heading for who listens. Its eyes need at least 32 pixels. */
 export function Logo({ size }: { size: number }) {
   return (
     <svg className={styles.logo} width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">

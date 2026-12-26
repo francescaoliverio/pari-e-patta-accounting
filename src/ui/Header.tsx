@@ -13,14 +13,14 @@ type Props = {
   onUndo: () => void
 }
 
-/** Logo and name of the app, files, undo and theme. The logo is larger on the files screen. */
+/** Logo and name of the app, files, undo and theme. The logo is larger on the files screen, and alone on a phone. */
 export function Header({ onFiles, hasUnsavedConfig, canUndo, onUndo }: Props) {
   const [isDark, setDark] = useDarkTheme()
   return (
     <header className={styles.header}>
       <h1 className={styles.title} lang="it">
         <Logo size={onFiles ? 40 : 64} />
-        <span>Pari e patta</span>
+        <span className={styles.name}>Pari e patta</span>
       </h1>
       {onFiles && (
         <IconButton
