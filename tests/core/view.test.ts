@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { listSessionRows } from '../../src/core/session-rows.ts'
 import type { SessionAction, SessionHistory } from '../../src/core/session.ts'
 import { WHOLE_PERIOD } from '../../src/core/period.ts'
-import { arrangeRows, FIRST_VIEW, hasFilters, listRange, NO_FILTERS, rememberPlaces, type View } from '../../src/core/view.ts'
+import { arrangeRows, countFilters, FIRST_VIEW, listRange, NO_FILTERS, rememberPlaces, type View } from '../../src/core/view.ts'
 import { ingFile, satispayFile } from '../support/files.ts'
 import { nameRule, run, startWith } from '../support/session.ts'
 
@@ -105,15 +105,21 @@ it('finds a movement by the note of the user', () => {
   expect(show({ search: 'birthday' }, run(START, { type: 'edit', ids: [id], changes: { note: 'Birthday' } })).join(' ')).toContain(id)
 })
 
-it('knows when some filters or days are chosen, whatever the search, the groups and the order', () => {
+it('counts the chosen filters, whatever the search, the groups and the order', () => {
   const other: View = { ...FIRST_VIEW, search: 'bar', groupBy: 'state', sortBy: 'amount' }
-  expect(hasFilters(other, WHOLE_PERIOD)).toBe(false)
+  expect(countFilters(other, WHOLE_PERIOD)).toBe(0)
   const chosen: Partial<View>[] = [{ state: 'review' }, { holder: 'A' }, { owner: 'both' }, { source: 'ing' }]
   for (const changes of chosen) {
     const view: View = { ...other, ...changes }
-    expect(hasFilters(view, WHOLE_PERIOD)).toBe(true)
+    expect(countFilters(view, WHOLE_PERIOD)).toBe(1)
     expect({ ...view, ...NO_FILTERS }).toEqual(other)
   }
-  expect(hasFilters(FIRST_VIEW, { from: day('2026-12-02'), to: null })).toBe(true)
-  expect(hasFilters(FIRST_VIEW, { from: null, to: day('2026-12-02') })).toBe(true)
+  // The two days are one filter, the period
+  const days = [
+    { from: day('2026-12-02'), to: null },
+    { from: null, to: day('2026-12-02') },
+    { from: day('2026-12-02'), to: day('2026-12-03') },
+  ]
+  for (const period of days) expect(countFilters(FIRST_VIEW, period)).toBe(1)
+  expect(countFilters({ ...FIRST_VIEW, state: 'review', source: 'ing' }, days[0] ?? WHOLE_PERIOD)).toBe(3)
 })

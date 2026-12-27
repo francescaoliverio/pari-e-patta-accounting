@@ -1,4 +1,4 @@
-import { useMemo, useRef, type Dispatch } from 'react'
+import { useMemo, useRef, useState, type Dispatch } from 'react'
 import { listCategories } from '../../core/categories.ts'
 import { findEntry } from '../../core/names.ts'
 import { findCoverage, isInPeriod, type Period } from '../../core/period.ts'
@@ -38,6 +38,8 @@ type Props = {
 export function MovementsScreen({ history, rows, dispatch, announce, message, onFiles }: Props) {
   const { session, period } = history
   const letters = useLetters()
+  // Kept here and not in the bar, that goes away during a selection
+  const [firstNumber] = useState(message.number)
   const { view, places, chooseView } = useView(rows, session.files)
   const groups = useMemo(() => arrangeRows(rows, view, period, places), [rows, view, period, places])
   const shownIds = useMemo(() => groups.flatMap((group) => group.rows.map(({ id }) => id)), [groups])
@@ -113,7 +115,7 @@ export function MovementsScreen({ history, rows, dispatch, announce, message, on
         {picked.length > 0 ? (
           <SelectionBar picked={picked} session={session} search={view.search} categories={categories} actions={actions} message={message} onClear={selection.clear} />
         ) : (
-          <CopyBar rows={rows} settings={session.settings} period={period} announce={announce} message={message.text} />
+          <CopyBar rows={rows} settings={session.settings} period={period} announce={announce} message={message} firstNumber={firstNumber} />
         )}
       </section>
       {name !== '' && <NameDialog name={name} session={session} actions={actions} message={message} onClose={closeName} />}

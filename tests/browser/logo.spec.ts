@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { loadMonth } from './month.ts'
 
 /** Colors of the final logo, in the order of its shapes. The color of an eye comes before the one of its pupil. */
 const COLORS = ['#6b3df5', '#055261', '#ecf76e', '#fcfdf2', '#02252c', '#fcfdf2', '#02252c']
@@ -41,13 +42,35 @@ test('shows the logo before the name, larger on the files screen', async ({ page
   expect(await findLogo(page).boundingBox()).toMatchObject({ width: 40, height: 40 })
 })
 
-test('keeps the logo next to the name on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 })
+/**
+ * Counts the rows of the header, from the middle of what can be seen in it.
+ * @param page - Any screen.
+ */
+function countHeaderRows(page: Page): Promise<number> {
+  return page.getByRole('banner').evaluate((header) => {
+    const middles = [...header.querySelectorAll('h1 > svg, h1 > span, button, input')].flatMap((element) => {
+      const { top, width, height } = element.getBoundingClientRect()
+      return width > 1 ? [top + height / 2] : []
+    })
+    return middles.filter((middle, index) => middles.findIndex((other) => Math.abs(other - middle) < 10) === index).length
+  })
+}
+
+test('shows only the logo and the buttons in one row on a phone, and keeps the name for who listens', async ({ page }) => {
   await page.goto('/')
-  const logo = await findLogo(page).boundingBox()
-  const name = await page.getByText('Pari e patta', { exact: true }).boundingBox()
-  if (!logo || !name) throw new Error('The logo or the name is not on the page')
-  expect(name.y).toBeLessThan(logo.y + logo.height)
-  expect(name.y + name.height).toBeGreaterThan(logo.y)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await loadMonth(page)
+  const name = page.getByRole('banner').getByText('Pari e patta', { exact: true })
+  /** Tells whether the name can be seen. */
+  const isWide = async () => ((await name.boundingBox())?.width ?? 0) > 1
+  for (const screen of ['files', 'movements']) {
+    if (screen === 'movements') await page.getByRole('button', { name: 'Go to the movements' }).click()
+    for (const width of [320, 360, 390, 479, 480]) {
+      await page.setViewportSize({ width, height: 800 })
+      expect(await countHeaderRows(page), `${screen}, ${width} pixels`).toBe(1)
+      expect(await isWide()).toBe(width >= 480)
+      await expect(findLogo(page)).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('banner')).toMatchAriaSnapshot('- heading "Pari e patta" [level=1]')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    }
+  }
 })

@@ -7,6 +7,21 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Go to the movements' }).click()
 })
 
+test('the bar at the bottom says only what happens on this screen', async ({ page }) => {
+  const bar = page.getByRole('region', { name: 'Copy', exact: true })
+  const start = bar.getByText('Copy the movements marked as done, then paste them in the sheet.')
+  await expect(start).toBeVisible()
+  await page.getByRole('button', { name: 'Lock the complete ones of Bar Turin' }).click()
+  await expect(bar.getByText('3 movements locked.')).toBeVisible()
+  // What was said before a selection is still there after it, and no longer when the screen opens again
+  await page.getByLabel('Select all of Market 24').check()
+  await page.getByRole('button', { name: 'Clear the selection' }).click()
+  await expect(bar.getByText('3 movements locked.')).toBeVisible()
+  await page.getByRole('button', { name: /^Files, settings and rules/ }).click()
+  await page.getByRole('button', { name: 'Go to the movements' }).click()
+  await expect(start).toBeVisible()
+})
+
 test('a letter on a menu of the selection does not change the movements', async ({ page }) => {
   await page.getByLabel('Select all of Bar Turin').check()
   await page.getByLabel('Category for the selected movements').press('s')
@@ -61,6 +76,7 @@ test('the filters are in columns above the list, or beside it, and never one col
   const place = async (element = filters) => (await element?.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
   for (const width of [1440, 960, 959, 893, 640, 390, 360]) {
     await page.setViewportSize({ width, height: 900 })
+    if (width === 959) await page.getByRole('button', { name: 'Filters', exact: true }).click()
     const [all, last, other, field] = [await place(filters), await place(status), await place(source), await place(list)]
     if (width >= 960) expect(all.x + all.width).toBeLessThan(field.x)
     else {
@@ -265,7 +281,15 @@ test('the bar shows what the selected movements have in common, and stays while 
   await note.fill('dinner in Milan')
   await page.keyboard.press('Enter')
   await expect(note).toBeFocused()
-  await owner.selectOption('M')
+  const bar = page.getByRole('region', { name: 'Selected movements' })
+  for (const [choice, said] of [
+    ['', '3 movements without a “For” of their own.'],
+    ['2', '“For” is now 2 in 3 movements.'],
+    ['M', '“For” is now M in 3 movements.'],
+  ] as const) {
+    await owner.selectOption(choice === '' ? '' : { label: choice })
+    await expect(bar.getByText(said, { exact: true })).toBeVisible()
+  }
   await expect(page.getByText('3 movements selected')).toBeVisible()
   await expect(note).toHaveValue('dinner in Milan')
   await expect(owner.locator('option:checked')).toHaveText('M')

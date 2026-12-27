@@ -28,6 +28,9 @@ type Props = {
   onClear: () => void
 }
 
+/** What to say after a change. */
+type Done = string | ((movements: string) => string)
+
 /** What the selected movements have in common, and what can be done to all of them at once. Each action is one step to undo. The selection stays while the answers are written, and ends when the movements are locked or excluded. */
 export function SelectionBar({ picked, session, search, categories, actions, message, onClear }: Props) {
   // What was said before the selection is about something else
@@ -36,18 +39,20 @@ export function SelectionBar({ picked, session, search, categories, actions, mes
   const shared = findSharedAnswers(picked)
   const letters = useLetters()
 
-  /** Applies an action to some of the movements, or says why it cannot. */
-  const apply = (action: SessionAction & { ids: readonly string[] }, done: string, otherwise: string) => {
+  /** Applies an action to some of the movements, or says why it cannot. What was done comes after their number, or is a whole sentence with it. */
+  const apply = (action: SessionAction & { ids: readonly string[] }, done: Done, otherwise: string) => {
     if (action.ids.length === 0) {
       actions.announce(otherwise)
       return
     }
-    actions.change(action, `${showCount(action.ids.length, 'movement')} ${done}.${action.type === 'lock' ? describeIncomplete(free) : describeLocked(picked)}`)
+    const movements = showCount(action.ids.length, 'movement')
+    const sentence = typeof done === 'string' ? `${movements} ${done}.` : done(movements)
+    actions.change(action, `${sentence}${action.type === 'lock' ? describeIncomplete(free) : describeLocked(picked)}`)
     if (action.type === 'lock' || (action.type === 'edit' && action.changes.exclusion)) onClear()
   }
 
   /** Changes an answer of the movements that are not locked. */
-  const edit = (changes: Partial<Omit<Edit, 'lock'>>, done: string, rows = free) => apply({ type: 'edit', ids: rows.map(({ id }) => id), changes }, done, 'There is nothing to change here.')
+  const edit = (changes: Partial<Omit<Edit, 'lock'>>, done: Done, rows = free) => apply({ type: 'edit', ids: rows.map(({ id }) => id), changes }, done, 'There is nothing to change here.')
 
   const complete = free.filter(({ state }) => state !== 'review')
   return (
@@ -71,7 +76,7 @@ export function SelectionBar({ picked, session, search, categories, actions, mes
           onKeyDown={openWithKeys}
           onChange={({ currentTarget: { value } }) => {
             const owner = OWNERS.find((candidate) => candidate === value) ?? null
-            edit({ owner }, owner ? `now for ${letters[owner]}` : 'without a “For” of their own')
+            edit({ owner }, owner ? (movements) => `“For” is now ${letters[owner]} in ${movements}.` : 'without a “For” of their own')
           }}
         >
           <OwnerOptions empty={shared.owner === undefined ? 'For several' : 'For'} />

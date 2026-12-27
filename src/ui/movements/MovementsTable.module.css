@@ -8,7 +8,7 @@
 
   .table {
     inline-size: 100%;
-    min-inline-size: 64rem;
+    min-inline-size: 58rem;
 
     & th {
       padding: var(--space-2);
@@ -35,6 +35,21 @@
       padding-inline-start: var(--space-2);
     }
 
+    /* Less room before the arrow than in the other menus */
+    & select {
+      padding-inline-end: var(--space-6);
+    }
+
+    /* Enough for a word such as Groceries. A longer one can go on two lines */
+    & .category select {
+      min-inline-size: 6.75rem;
+    }
+
+    /* The column of the name takes its room from the space between the others */
+    &:has(.named) :is(th, td) {
+      padding-inline: var(--space-1);
+    }
+
     & button {
       min-inline-size: var(--size-small);
       min-block-size: var(--size-small);
@@ -50,7 +65,7 @@
   }
 
   .named {
-    inline-size: 14%;
+    inline-size: 17%;
   }
 
   .text {
@@ -81,6 +96,11 @@
   .table .amount {
     inline-size: 9%;
     text-align: end;
+    white-space: nowrap;
+  }
+
+  /* Days and sources: they never go on two lines */
+  .table .short {
     white-space: nowrap;
   }
 
