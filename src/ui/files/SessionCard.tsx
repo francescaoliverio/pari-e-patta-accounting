@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { findDifferences, listSavedRules } from '../../core/names.ts'
 import { writeSession } from '../../core/session-file.ts'
+import { forgetBefore } from '../../core/session.ts'
 import { Dialog } from '../controls/Dialog.tsx'
 import { IconButton, IconFileField } from '../controls/IconButton.tsx'
 import { MainButton } from '../controls/MainButton.tsx'
@@ -37,8 +38,14 @@ export function SessionCard({ tools, actions, announce }: { tools: SessionTools;
       actions={
         <>
           <IconFileField icon="upload" label="Open a saved session" onChoose={actions.onSession} />
-          <IconButton icon="download" iconSize={22} label="Download the session" isDisabled={isEmpty} onClick={() => downloadText(writeSession(history), 'pari-e-patta-session.json')} />
-          <IconButton icon="trash" iconSize={22} label="Clear the session" isDisabled={isEmpty && damaged === null} onClick={() => setIsClearing(true)} />
+          <IconButton icon="download" iconSize={22} label="Download the session" isDisabled={isEmpty} onClick={() => downloadText(writeSession(forgetBefore(history)), 'pari-e-patta-session.json')} />
+          <IconButton
+            icon="trash"
+            iconSize={22}
+            label={history.demo ? 'Clear the session. Only for your own data' : 'Clear the session'}
+            isDisabled={history.demo !== null || (isEmpty && damaged === null)}
+            onClick={() => setIsClearing(true)}
+          />
         </>
       }
     >

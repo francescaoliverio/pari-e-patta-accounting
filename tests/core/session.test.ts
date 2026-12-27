@@ -268,7 +268,7 @@ describe('sessionReducer', () => {
   it('gives back the period and what was downloaded with the session that was open before', () => {
     const period = { from: Temporal.PlainDate.from('2026-02-01'), to: null }
     const before = run([{ type: 'setPeriod', period }], start([ingFile([{}])]))
-    const saved = { session: EMPTY_HISTORY.session, downloaded: EMPTY_HISTORY.downloaded, period: { from: null, to: null } }
+    const saved = { session: EMPTY_HISTORY.session, downloaded: EMPTY_HISTORY.downloaded, period: { from: null, to: null }, demo: null }
     expect(run([{ type: 'open', saved }, { type: 'undo' }], before)).toEqual(before)
   })
 })

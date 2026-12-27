@@ -16,6 +16,9 @@ import { normalizeText } from './text.ts'
 /** Goes up when the format changes in a way that the previous code cannot read. */
 const VERSION = 3
 
+/** A session with invented data has its own version, or the code from before the demo would take it for a real one. The next format is the 5. */
+const DEMO_VERSION = 4
+
 /** Before, the people were always F and M, and some exclusions were not rules. */
 const OLD_VERSION = 2
 
@@ -31,14 +34,24 @@ export type SavedSession = Omit<SessionHistory, 'past'>
  * @param history - Session to save. The steps to undo are left out.
  */
 export function writeSession(history: SavedSession): string {
+  const { demo, ...current } = history
+  // A session of the user has nothing about the demo, and is the same as the ones saved before the demo existed
+  return JSON.stringify({ ...toContent(current), ...(demo && { version: DEMO_VERSION, demo: { before: toContent(demo.before) } }) })
+}
+
+/**
+ * Gives a session the shape it has in the JSON file.
+ * @param history - Session to save.
+ */
+function toContent(history: Omit<SavedSession, 'demo'>): Record<string, unknown> {
   const { session, downloaded, period } = history
-  return JSON.stringify({
+  return {
     version: VERSION,
     ...session,
     settings: writeSettings(session.settings),
     downloaded: { settings: writeSettings(downloaded.settings), rules: downloaded.rules },
     period,
-  })
+  }
 }
 
 /**
@@ -48,7 +61,8 @@ export function writeSession(history: SavedSession): string {
 export function readSession(value: unknown): SavedSession {
   const content = readObject(value, 'The session file')
   const isOld = content['version'] === OLD_VERSION
-  if (content['version'] !== VERSION && !isOld) throw new FileError('This is not a session saved by this version of the app')
+  const isDemo = content['version'] === DEMO_VERSION
+  if (content['version'] !== VERSION && !isOld && !isDemo) throw new FileError('This is not a session saved by this version of the app')
   const letters = isOld ? OLD_LETTERS : LETTERS
   const readOwner = createOwnerReader(letters)
   const files = readList(content['files'], 'files', (item, path) => readFile(item, path, letters))
@@ -66,7 +80,17 @@ export function readSession(value: unknown): SavedSession {
     session: isOld && content['settings'] !== null ? addExclusions(session, readOldExclusions(content['settings'])) : session,
     downloaded: readDownloaded(content['downloaded'], isOld),
     period: { from: readOptional(period['from'], 'period.from', readDay), to: readOptional(period['to'], 'period.to', readDay) },
+    demo: isDemo ? readDemo(content['demo']) : null,
   }
+}
+
+/**
+ * Checks what was there before the demo.
+ * @param value - Content of `demo`.
+ */
+function readDemo(value: unknown): NonNullable<SavedSession['demo']> {
+  const { session, downloaded, period } = readSession(readObject(value, 'demo')['before'])
+  return { before: { session, downloaded, period } }
 }
 
 /**

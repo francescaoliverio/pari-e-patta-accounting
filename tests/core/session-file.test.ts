@@ -29,6 +29,7 @@ const SESSION: SavedSession = {
   },
   downloaded: { settings: SETTINGS, rules: [RULE] },
   period: { from: Temporal.PlainDate.from('2026-01-31'), to: null },
+  demo: null,
 }
 
 /** Saves the session, replaces one piece of the text and reads it back. */

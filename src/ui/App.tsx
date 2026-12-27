@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { areSameRules, listSavedRules } from '../core/names.ts'
 import { isSameSettings, listLetters } from '../core/settings.ts'
+import { hasConfig, type SessionHistory } from '../core/session.ts'
 import { listSessionRows } from '../core/session-rows.ts'
 import styles from './App.module.css'
 import { ConfigScreen } from './config/ConfigScreen.tsx'
+import { DemoLine } from './DemoLine.tsx'
 import { FilesScreen } from './files/FilesScreen.tsx'
 import { useFileActions } from './files/useFileActions.ts'
 import { Icon } from './controls/icons/Icon.tsx'
@@ -21,7 +23,7 @@ const SCREEN_LABELS = { files: 'Files', movements: 'Movements', config: 'Setting
 export function App() {
   const tools = useSession()
   const { history, dispatch, saveState, clearCount } = tools
-  const { session, past } = history
+  const { session, past, demo } = history
   const [screen, setScreen] = useState<keyof typeof SCREEN_LABELS>(session.files.length > 0 ? 'movements' : 'files')
   const [message, setMessage] = useState<Message>({ number: 0, text: '' })
   const main = useRef<HTMLElement>(null)
@@ -29,7 +31,7 @@ export function App() {
 
   /** Shows a message and has it read aloud. */
   const announce = useCallback((text: string) => setMessage(({ number }) => ({ number: number + 1, text })), [])
-  const actions = useFileActions({ dispatch, announce, settings: session.settings, clearCount })
+  const actions = useFileActions({ dispatch, announce, session, isDemo: demo !== null, isOnFiles: screen === 'files', clearCount })
   const letters = useMemo(() => listLetters(session.settings), [session.settings])
   useStrayDrops()
 
@@ -43,6 +45,15 @@ export function App() {
     setTimeout(() => {
       if (screen !== 'movements' && document.activeElement === document.body) main.current?.focus({ preventScroll: true })
     })
+  }
+
+  /** Takes away the invented data, and goes where the user can add the first file. */
+  const leaveDemo = () => {
+    tools.onClear('beforeDemo')
+    announce(describeLeaving(demo))
+    setScreen('files')
+    // The button goes away with the line. From the movements, the focus moves with the screen
+    main.current?.focus({ preventScroll: true })
   }
 
   // The work goes on, so without a word the user would close the page and lose it
@@ -80,6 +91,7 @@ export function App() {
           </p>
         )}
         <main ref={main} className={styles.main} tabIndex={-1} aria-label={SCREEN_LABELS[screen]}>
+          {screen !== 'config' && <DemoLine isDemo={demo !== null} onLeave={leaveDemo} />}
           {screen === 'files' && <FilesScreen tools={tools} rows={rows} actions={actions} announce={announce} onGo={() => setScreen('movements')} onEdit={() => setScreen('config')} />}
           {screen === 'config' && <ConfigScreen history={history} dispatch={dispatch} announce={announce} message={message} onFiles={() => setScreen('files')} />}
           {screen === 'movements' && <MovementsScreen history={history} rows={rows} dispatch={dispatch} announce={announce} message={message} onFiles={() => setScreen('files')} />}
@@ -90,6 +102,12 @@ export function App() {
       </div>
     </LettersContext>
   )
+}
+
+/** Says what is on the page after the demo. */
+function describeLeaving(demo: SessionHistory['demo']): string {
+  if (demo && demo.before.session.files.length > 0) return 'The invented data is gone. Your files are back.'
+  return demo && hasConfig(demo.before.session) ? 'The invented data is gone. Your settings and rules are back.' : 'The invented data is gone.'
 }
 
 /** Undoes with Cmd+Z or Ctrl+Z, except inside a text field, where the browser undoes the typing. A dialog that asks to confirm something can stop it, because the change would be behind it. */
