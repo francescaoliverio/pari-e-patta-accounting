@@ -27,6 +27,7 @@ Client-side React and TypeScript web app for two people who share expenses. It r
 ## Architecture
 
 - `src/core/`: pure TypeScript, no DOM, no React. Parsing, rules, balances, export. `src/files/`: reads the bytes of a file with the browser APIs (zip, XML, text) and gives plain rows to the core. `src/ui/`: React, with `controls/` shared by the three screens, `files/`, `config/` (settings and rules) and `movements/`. The UI imports the other two, never the opposite.
+- `src/demo/`: the invented month of “Try it with invented data”. It writes data in the format of the banks, read by the same parsers as the files of the user, and the browser downloads it only on click. In the session, `demo` says that the data is invented and keeps what was there before.
 - Amounts are integer cents. Dates use Temporal.
 - File content enters as `unknown` and is validated right away. A row that cannot be read is listed under its file with the reason: it never stops the import and never disappears.
 - Session state lives in one reducer (`src/core/session.ts`) and is replaced, never mutated, so undo restores the previous state. Answers, status and reasons (`src/core/session-rows.ts`) and groups (`src/core/view.ts`) are worked out from it, never stored. Filters, search and order are only on the page (`useView.ts`), and a change of the period is not an undo step. `data-*` attributes are never a source of state.

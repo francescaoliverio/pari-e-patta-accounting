@@ -32,6 +32,9 @@
     "grotesk",
     "IBAN",
     "IBANs",
+    "IDAT",
+    "IEND",
+    "IHDR",
     "Importo",
     "iniziale",
     "Investimento",
@@ -47,6 +50,7 @@
     "pari",
     "parsererror",
     "patta",
+    "PLTE",
     "Prelievo",
     "presso",
     "Punti",
@@ -70,5 +74,5 @@
     "USCITE",
     "wght"
   ],
-  "ignorePaths": [".git", "tests/fixtures", "package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
+  "ignorePaths": [".git", "docs/lighthouse", "tests/fixtures", "package-lock.json", "node_modules", "dist", ".oxlintrc.json", ".vscode", "tsconfig*.json"]
 }

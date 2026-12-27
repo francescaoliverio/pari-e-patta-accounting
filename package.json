@@ -19,6 +19,7 @@
     "test:browser": "playwright test",
     "spell": "cspell --no-progress --gitignore --dot .",
     "unused": "knip",
+    "screenshots": "npm run build && node scripts/take-screenshots.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {
