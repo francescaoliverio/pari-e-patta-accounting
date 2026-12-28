@@ -7,7 +7,7 @@
   }
 
   .find {
-    flex: 1 1 12rem;
+    flex: 1 0 10rem;
     max-inline-size: 20rem;
     margin-inline-end: auto;
   }

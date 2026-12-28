@@ -79,6 +79,7 @@ test('goes from the empty page to one copied block with invented data', async ({
   await page.keyboard.press('Enter')
   await expect(line(page)).toBeVisible()
   await expect(page.getByText('Balances match', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Filters/ }).click()
   for (const state of ['To review', 'Ready', 'Done', 'Excluded']) await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: state })).not.toHaveText(/\D0$/)
   await page.getByRole('button', { name: 'Open all' }).click()
   await checkPage(page)

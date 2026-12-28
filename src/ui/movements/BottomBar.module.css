@@ -17,9 +17,9 @@
 
     /* The bar must not cover what has the focus. More than its height would move the page at each letter */
     :root:has(.bar) {
-      scroll-padding-block-end: 9rem;
+      scroll-padding-block-end: 8rem;
 
-      @media (width < 60rem) {
+      @media (width < 64rem) {
         scroll-padding-block-end: 16rem;
       }
     }

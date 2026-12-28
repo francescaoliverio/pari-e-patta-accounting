@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('changes the period only when a day written by hand is complete, and in order', async ({ page }) => {
+  await page.getByRole('button', { name: /^Filters/ }).click()
   const field = page.getByLabel('To', { exact: true })
   const all = page.getByRole('group', { name: 'Status' }).getByRole('button', { name: /^All/ })
   await expect(all).toHaveText(/13$/)
@@ -35,7 +36,8 @@ test('changes the period only when a day written by hand is complete, and in ord
 })
 
 test('one button clears the filters and the days, and leaves the search as it is', async ({ page }) => {
-  const clear = page.getByRole('button', { name: 'Clear the filters' })
+  await page.getByRole('button', { name: /^Filters/ }).click()
+  const clear = page.getByRole('button', { name: 'Clear filters' })
   await page.getByLabel('Find a movement').fill('bar')
   await expect(clear).toBeDisabled()
   await page.getByLabel('To', { exact: true }).fill('10/12')
@@ -71,6 +73,8 @@ test('on a phone the filters are behind a button, that says how many are on', as
   await expect(status).toBeHidden()
   await seeFirstGroup()
   await checkPage(page)
+  // Closed, the button takes the whole line
+  expect((await toggle.boundingBox())?.width).toBeCloseTo((await page.getByLabel('Filters').boundingBox())?.width ?? 0, 0)
 
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
@@ -87,41 +91,57 @@ test('on a phone the filters are behind a button, that says how many are on', as
   await page.getByLabel('To', { exact: true }).fill('10/12')
   await page.keyboard.press('Enter')
   await expect(toggle).toHaveText('Filters, 2 on')
-  await page.getByRole('button', { name: 'Clear the filters' }).click()
+  await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(toggle).toHaveText('Filters')
 })
 
-test('from 960 pixels the filters are always there, without a button', async ({ page }) => {
-  for (const width of [960, 1440]) {
-    await page.setViewportSize({ width, height: 900 })
-    await expect(page.getByRole('group', { name: 'Status' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Filters/ })).toBeHidden()
-  }
-  await page.setViewportSize({ width: 959, height: 900 })
-  await expect(page.getByRole('button', { name: /^Filters/ })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Status' })).toBeHidden()
+test('on a wide page the filters open beside the list, that takes their room when they are closed', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const [toggle, status, group] = [page.getByRole('button', { name: /^Filters/ }), page.getByRole('group', { name: 'Status' }), page.getByRole('region', { name: 'Bar Turin' })]
+  const sort = page.getByLabel('Sort by')
+  /** Reads where an element is. */
+  const place = async (element = group) => (await element.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
+
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(status).toBeHidden()
+  const closed = await place()
+  const [button, select] = [await place(toggle), await place(sort)]
+  // The button is at the end of the line of the toolbar
+  expect(button.x).toBeGreaterThan(select.x + select.width)
+  expect(button.y).toBeLessThan(closed.y)
+  expect(closed.x + closed.width).toBeCloseTo(button.x + button.width, 0)
+
+  await toggle.click()
+  // As wide as the button that clears, in the same column
+  expect((await place(toggle)).width).toBeCloseTo((await place(page.getByRole('button', { name: 'Clear filters' }))).width, 0)
+  const [open, aside] = [await place(), await place(page.getByLabel('Filters'))]
+  expect(open.x + open.width).toBeLessThan(aside.x)
+  expect(open.y).toBeCloseTo(closed.y, 0)
+  await checkPage(page)
 })
 
-test('the filter that has the focus is still there when the page becomes narrow', async ({ page }) => {
+test('the filters stay open, and the focus stays there, when the width changes', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
+  const toggle = page.getByRole('button', { name: /^Filters/ })
+  await toggle.click()
   const day = page.getByLabel('To', { exact: true })
   await day.fill('10/12')
   // Like a zoom of 150%
   await page.setViewportSize({ width: 853, height: 533 })
   await expect(day).toBeFocused()
   await expect(day).toHaveValue('10/12')
-  const toggle = page.getByRole('button', { name: /^Filters/ })
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  // On the narrow page they stay open until the button closes them
-  await page.getByRole('searchbox', { name: 'Find' }).focus()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
 })
 
-test('the filters used on a wide page are closed when it becomes narrow', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.getByRole('button', { name: /^Ready/ }).click()
-  await page.getByRole('searchbox', { name: 'Find' }).focus()
-  await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByRole('button', { name: 'Filters, 1 on' })).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByRole('group', { name: 'Status' })).toBeHidden()
+test('Tab goes from the toolbar to the button of the filters, and then into them', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const toggle = page.getByRole('button', { name: /^Filters/ })
+  await page.getByLabel('Sort by').focus()
+  await page.keyboard.press('Tab')
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Clear filters' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('From', { exact: true })).toBeFocused()
 })

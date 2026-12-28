@@ -168,7 +168,7 @@
     gap: var(--space-1) var(--space-4);
     border-block-start: var(--stroke) solid var(--color-line);
 
-    @media (width < 60rem) {
+    @media (width < 64rem) {
       grid-template-columns: minmax(0, 1fr) auto;
       padding-block: var(--space-2);
 

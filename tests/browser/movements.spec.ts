@@ -70,18 +70,22 @@ for (const viewport of [
   })
 }
 
-test('the filters are in columns above the list, or beside it, and never one column alone', async ({ page }) => {
+test('the filters are in columns above the list, or beside it, and never narrower than 10rem', async ({ page }) => {
   const [filters, status, source, list] = [page.getByLabel('Filters'), ...['Status', 'Source'].map((name) => page.getByRole('group', { name })), page.getByLabel('Find a movement')]
   /** Reads where an element is. */
   const place = async (element = filters) => (await element?.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
-  for (const width of [1440, 960, 959, 893, 640, 390, 360]) {
+  await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  for (const width of [1440, 1024, 1023, 893, 640, 390, 360]) {
     await page.setViewportSize({ width, height: 900 })
-    if (width === 959) await page.getByRole('button', { name: 'Filters', exact: true }).click()
     const [all, last, other, field] = [await place(filters), await place(status), await place(source), await place(list)]
-    if (width >= 960) expect(all.x + all.width).toBeLessThan(field.x)
+    if (width >= 1024) expect(field.x + field.width).toBeLessThan(all.x)
     else {
-      expect(all.y + all.height).toBeLessThan(field.y)
-      expect(all.width).toBeGreaterThan(other.width * 1.9)
+      // Between the toolbar and the movements
+      expect(field.y + field.height).toBeLessThan(all.y)
+      expect(all.y + all.height).toBeLessThan((await place(page.getByRole('region', { name: 'Bar Turin' }))).y)
+      // No column is narrower than 10rem: where two of them and the space between do not fit, there is one
+      expect(other.width).toBeGreaterThanOrEqual(160)
+      if (all.width >= 344) expect(all.width).toBeGreaterThan(other.width * 1.9)
       // The status comes last, as wide as the others
       expect(last.width).toBeCloseTo(other.width, 0)
       expect(last.y > other.y || last.x > other.x).toBe(true)
@@ -94,6 +98,7 @@ test('the filters are in columns above the list, or beside it, and never one col
 
 test('Tab goes from a group of buttons to the next one, and the arrows move inside it', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Where focusgroup does not exist, Tab stops at every button')
+  await page.getByRole('button', { name: 'Filters', exact: true }).click()
   /** Finds a choice of a filter. */
   const option = (filter: string, name: RegExp) => page.getByRole('group', { name: filter }).getByRole('button', { name })
   await option('Status', /^To review/).click()
@@ -243,6 +248,7 @@ test('excluded movements can have another name, one by one or as a group', async
   await page.getByLabel('Name in the sheet, Rent').fill('House')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Name in the sheet, House')).toBeFocused()
+  await page.getByRole('button', { name: /^Filters/ }).click()
   await page
     .getByRole('group', { name: 'Status' })
     .getByRole('button', { name: /^Excluded/ })

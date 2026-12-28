@@ -74,6 +74,17 @@ export function MovementsScreen({ history, rows, dispatch, announce, message, on
     <div ref={screen} className={styles.screen} tabIndex={-1}>
       <BalanceChecks files={session.files} rows={rows} />
       <div className={styles.body}>
+        <div className={styles.tools}>
+          <Toolbar
+            view={view}
+            chooseView={chooseView}
+            isAnyOpen={isAnyOpen}
+            onToggleAll={() => setGroups(groups, groupBy, !isAnyOpen)}
+            count={shownIds.length}
+            selected={picked.length}
+            onSelectAll={(isOn) => selection.select(shownIds, isOn)}
+          />
+        </div>
         <Filters
           rows={rows.filter(({ movement }) => isInPeriod(movement.date, period))}
           view={view}
@@ -84,15 +95,6 @@ export function MovementsScreen({ history, rows, dispatch, announce, message, on
           announce={announce}
         />
         <div className={styles.list}>
-          <Toolbar
-            view={view}
-            chooseView={chooseView}
-            isAnyOpen={isAnyOpen}
-            onToggleAll={() => setGroups(groups, groupBy, !isAnyOpen)}
-            count={shownIds.length}
-            selected={picked.length}
-            onSelectAll={(isOn) => selection.select(shownIds, isOn)}
-          />
           {groups.map((group) => (
             <GroupSection
               key={group.id}
