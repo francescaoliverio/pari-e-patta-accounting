@@ -18,9 +18,14 @@ const PHONE = { width: 390, height: 844 }
 const PICTURES = [
   { name: 'movements-light', theme: 'light', viewport: COMPUTER, open: openGroup },
   { name: 'movements-dark', theme: 'dark', viewport: COMPUTER, open: openGroup },
+  { name: 'filters-light', theme: 'light', viewport: COMPUTER, open: openFilters },
+  { name: 'filters-dark', theme: 'dark', viewport: COMPUTER, open: openFilters },
   { name: 'files', theme: 'light', viewport: COMPUTER, open: openFiles },
+  { name: 'files-dark', theme: 'dark', viewport: COMPUTER, open: openFiles },
   { name: 'settings-and-rules', theme: 'light', viewport: COMPUTER, open: openConfig },
+  { name: 'settings-and-rules-dark', theme: 'dark', viewport: COMPUTER, open: openConfig },
   { name: 'movements-phone', theme: 'light', viewport: PHONE, open: openMovements },
+  { name: 'movements-phone-dark', theme: 'dark', viewport: PHONE, open: filterBySource },
 ]
 
 /**
@@ -58,6 +63,29 @@ async function openMovements(page) {
 async function openGroup(page) {
   await openMovements(page)
   await page.getByRole('button', { name: 'Open Market 24' }).click()
+}
+
+/**
+ * Opens the first group of the invented movements, and the filters.
+ * @param {Page} page - Empty app.
+ */
+async function openFilters(page) {
+  await openGroup(page)
+  await page.getByRole('button', { name: 'Filters', exact: true }).click()
+}
+
+/**
+ * Keeps only the movements of ING, then closes the filters, so that their button shows the count.
+ * @param {Page} page - Empty app.
+ */
+async function filterBySource(page) {
+  await openMovements(page)
+  const filters = page.getByRole('button', { name: /^Filters/ })
+  await filters.click()
+  await page.getByRole('button', { name: /^ING/ }).click()
+  await filters.click()
+  // The clicks moved the page down
+  await page.evaluate(() => window.scrollTo(0, 0))
 }
 
 /**
