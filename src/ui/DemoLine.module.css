@@ -10,5 +10,16 @@
     border-radius: var(--round-card);
     color: var(--color-text-strong);
     font-weight: 600;
+
+    /* The words go on two lines before the button goes under them */
+    & > p {
+      flex: 1 1 6rem;
+      text-wrap: balance;
+    }
+
+    /* At the end of the line, also after going to a new one */
+    & > button {
+      margin-inline-start: auto;
+    }
   }
 }
