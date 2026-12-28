@@ -81,6 +81,9 @@
   --size-control: 2.25rem;
   --size-target: 2.75rem;
 
+  /* Lines and focus. The color stays where it is used, because some surfaces change it */
+  --stroke: 1px;
+
   /* ---------- Shape: straight on the left, round on the right. The first one is for what has one line ---------- */
 
   --round: 0 100vmax 100vmax 0;

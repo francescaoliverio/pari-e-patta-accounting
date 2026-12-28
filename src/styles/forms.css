@@ -76,7 +76,7 @@
 
   ::picker(select) {
     max-block-size: min(24rem, 60dvh);
-    border: 1px solid var(--color-focus);
+    border: var(--stroke) solid var(--color-focus);
     background: var(--color-card);
     color: var(--color-text);
   }
@@ -111,7 +111,7 @@
   min-block-size: 0;
   block-size: 1.25rem;
   padding: 0;
-  border: 1px solid var(--color-text);
+  border: var(--stroke) solid var(--color-text);
   background-color: transparent;
   vertical-align: middle;
 
@@ -178,7 +178,7 @@
   input,
   select,
   button {
-    border: 1px solid;
+    border: var(--stroke) solid;
   }
 
   select {

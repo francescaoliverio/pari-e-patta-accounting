@@ -27,7 +27,7 @@
     /* Outside, the shape of the section would cut it */
     &:focus-visible {
       border-radius: var(--round-card);
-      outline-offset: -1px;
+      outline-offset: calc(-1 * var(--stroke));
     }
 
     details[open] > & > svg {
@@ -166,7 +166,7 @@
     grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 5fr) auto;
     align-items: center;
     gap: var(--space-1) var(--space-4);
-    border-block-start: 1px solid var(--color-line);
+    border-block-start: var(--stroke) solid var(--color-line);
 
     @media (width < 60rem) {
       grid-template-columns: minmax(0, 1fr) auto;

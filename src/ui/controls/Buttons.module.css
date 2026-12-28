@@ -24,7 +24,7 @@
 
     /* A file field inside a label: the label shows the focus */
     &:has(:focus-visible) {
-      outline: 1px solid var(--color-focus);
+      outline: var(--stroke) solid var(--color-focus);
     }
   }
 

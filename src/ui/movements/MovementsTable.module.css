@@ -12,7 +12,7 @@
 
     & th {
       padding: var(--space-2);
-      border-block-start: 1px solid var(--color-line);
+      border-block-start: var(--stroke) solid var(--color-line);
       font-size: var(--text-s);
       font-weight: 500;
       text-align: start;
@@ -22,7 +22,7 @@
     & td,
     & tbody th {
       padding: var(--space-1) var(--space-2);
-      border-block-start: 1px solid var(--color-line);
+      border-block-start: var(--stroke) solid var(--color-line);
       font-size: inherit;
       font-weight: 400;
       white-space: normal;
