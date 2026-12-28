@@ -8,7 +8,8 @@
 
   .table {
     inline-size: 100%;
-    min-inline-size: 58rem;
+    /* Only for narrow pages, where the table scrolls: with less, words break in the middle */
+    min-inline-size: 48rem;
 
     & th {
       padding: var(--space-2);
@@ -40,9 +41,9 @@
       padding-inline-end: var(--space-6);
     }
 
-    /* Enough for a word such as Groceries. A longer one can go on two lines */
+    /* A category is usually one word: the column is as wide as the one chosen */
     & .category select {
-      min-inline-size: 6.75rem;
+      white-space: nowrap;
     }
 
     /* The column of the name takes its room from the space between the others */
@@ -61,40 +62,35 @@
   }
 
   .date {
-    inline-size: 7%;
+    inline-size: 6%;
   }
 
-  .named {
-    inline-size: 17%;
-  }
-
+  .named,
   .text {
     inline-size: 18%;
+    min-inline-size: 10rem;
   }
 
-  .holder {
-    inline-size: 9%;
-  }
-
+  .holder,
+  .owner,
   .source {
     inline-size: 8%;
+    min-inline-size: 4rem;
   }
 
   .category,
   .note {
-    inline-size: 13%;
-  }
-
-  .owner {
-    inline-size: 7%;
+    inline-size: 12%;
+    min-inline-size: 10rem;
   }
 
   .actions {
-    inline-size: 12%;
+    inline-size: 8%;
+    min-inline-size: 7rem;
   }
 
   .table .amount {
-    inline-size: 9%;
+    inline-size: 8%;
     text-align: end;
     white-space: nowrap;
   }

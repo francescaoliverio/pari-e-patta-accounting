@@ -125,7 +125,7 @@ function FixedAnswers({ row }: { row: Row }) {
     <>
       {reason === null ? (
         <>
-          <td>
+          <td className={styles.category}>
             <span className={styles.fixed}>{answers.category}</span>
           </td>
           <td>

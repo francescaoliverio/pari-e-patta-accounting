@@ -13,7 +13,7 @@
     & textarea {
       field-sizing: content;
       inline-size: 100%;
-      min-block-size: 5rem;
+      min-block-size: 7rem;
       max-block-size: 24rem;
       padding-block: var(--space-2);
       resize: vertical;
