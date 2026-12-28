@@ -120,6 +120,8 @@ test('Tab goes from a group of buttons to the next one, and the arrows move insi
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Expenses F' })).toBeFocused()
   await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('button', { name: 'Income F' })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('button', { name: 'Expenses M' })).toBeFocused()
 })
 

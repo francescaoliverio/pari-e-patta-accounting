@@ -7,6 +7,7 @@ import { OWNERS, PEOPLE } from '../../core/owner.ts'
 import { fillPeriod, isInOrder, WHOLE_PERIOD, type Period } from '../../core/period.ts'
 import type { Row } from '../../core/row.ts'
 import { countFilters, FIRST_VIEW, isChosen, NO_FILTERS, ROW_STATES, type Filters as ChosenFilters, type View } from '../../core/view.ts'
+import buttonStyles from '../controls/Buttons.module.css'
 import { FOCUS_COLUMN, FOCUS_START } from '../controls/focus-group.ts'
 import { MainButton } from '../controls/MainButton.tsx'
 import { TextField } from '../controls/TextField.tsx'
@@ -65,7 +66,14 @@ export function Filters({ rows, view, chooseView, period, coverage, choosePeriod
     <aside className={styles.filters} aria-label="Filters">
       <div className={styles.toggle}>
         <MainButton icon="caret" isQuiet aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen(!isOpen)}>
-          Filters{count > 0 && `, ${count} on`}
+          Filters
+          {count > 0 && (
+            <>
+              <span className="visually-hidden">, </span>
+              <span className={buttonStyles.badge}>{count}</span>
+              <span className="visually-hidden"> on</span>
+            </>
+          )}
         </MainButton>
       </div>
       <div className={styles.clear}>

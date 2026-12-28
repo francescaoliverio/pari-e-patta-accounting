@@ -26,12 +26,15 @@ export function IconButton({ icon, label, iconSize = 20, isDisabled = false, has
       onClick={isDisabled ? undefined : onClick}
       {...props}
     >
-      <Icon name={icon} size={iconSize} />
-      {hasDot && (
-        <span className={styles.corner}>
-          <Dot />
-        </span>
-      )}
+      {/* The dot belongs to the square of the icon, not to the button around it */}
+      <span className={styles.square}>
+        <Icon name={icon} size={iconSize} />
+        {hasDot && (
+          <span className={styles.corner}>
+            <Dot />
+          </span>
+        )}
+      </span>
     </button>
   )
 }

@@ -62,8 +62,17 @@
     inline-size: 100%;
   }
 
-  .number {
-    font-weight: 400;
+  /* One width for all, to line them up when they are two by two */
+  .pair {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+
+    & > button {
+      justify-content: center;
+      inline-size: 10rem;
+    }
   }
 
   .count {
