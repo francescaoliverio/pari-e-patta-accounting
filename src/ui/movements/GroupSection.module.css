@@ -6,7 +6,7 @@
     background: var(--color-card);
   }
 
-  /* What it is and how it is. When there is no room for both, the second goes to a new line as a whole */
+  /* What it is and how it is. Below 64rem, when there is no room for both, the second goes to a new line as a whole */
   .heading {
     display: flex;
     align-items: center;

@@ -3,7 +3,6 @@
   .filters {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-content: start;
     gap: var(--space-3) var(--space-2);
     reading-flow: grid-rows;
 
@@ -37,10 +36,6 @@
     display: grid;
     grid-area: 1 / 1;
     justify-self: start;
-
-    @media (width >= 64rem) {
-      justify-self: stretch;
-    }
   }
 
   .all {
@@ -78,11 +73,11 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    row-gap: var(--space-1);
     margin-block-end: var(--space-1);
 
     & label {
       inline-size: 3rem;
-      margin-block-end: var(--space-1);
     }
 
     & input {

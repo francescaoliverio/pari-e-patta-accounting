@@ -18,7 +18,7 @@
       cursor: default;
 
       & > svg {
-        opacity: 0.35;
+        opacity: var(--opacity-disabled);
       }
     }
 
@@ -91,11 +91,6 @@
       background: var(--color-field);
       color: var(--color-text-strong);
       cursor: default;
-    }
-
-    &[data-large] {
-      padding: var(--space-4) var(--space-8) var(--space-4) var(--space-6);
-      font-size: var(--text-l);
     }
   }
 }

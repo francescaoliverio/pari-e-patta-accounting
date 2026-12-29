@@ -84,6 +84,9 @@
   /* Lines and focus. The color stays where it is used, because some surfaces change it */
   --stroke: 1px;
 
+  /* What cannot be used now */
+  --opacity-disabled: 0.35;
+
   /* ---------- Shape: straight on the left, round on the right. The first one is for what has one line ---------- */
 
   --round: 0 100vmax 100vmax 0;
