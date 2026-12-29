@@ -65,7 +65,7 @@
   .title {
     margin-block-end: var(--space-1);
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: var(--weight-strong);
   }
 
   /* In a narrow column the label goes above, to leave the whole width to the day */

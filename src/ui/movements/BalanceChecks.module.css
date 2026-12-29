@@ -25,7 +25,7 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-page);
     border-radius: inherit;
-    font-weight: 700;
+    font-weight: var(--weight-strong);
     list-style: none;
 
     &::-webkit-details-marker {
@@ -56,12 +56,12 @@
     & th,
     & td {
       padding: var(--space-2) var(--space-2) var(--space-2) 0;
-      font-weight: 400;
+      font-weight: normal;
       text-align: start;
     }
 
     & thead th {
-      font-weight: 500;
+      font-weight: var(--weight-strong);
     }
 
     & tbody :is(th, td) {

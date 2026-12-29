@@ -8,7 +8,7 @@
     padding: var(--space-2) var(--space-3) var(--space-2) var(--space-page);
     border-radius: var(--round-card);
     color: var(--color-text-strong);
-    font-weight: 600;
+    font-weight: var(--weight-strong);
 
     /* The words go on two lines before the button goes under them */
     & > p {

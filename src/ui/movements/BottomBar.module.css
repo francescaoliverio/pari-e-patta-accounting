@@ -79,12 +79,12 @@
 
   .count {
     font-size: var(--text-l);
-    font-weight: 700;
+    font-weight: var(--weight-strong);
   }
 
   .sum {
     margin-inline-start: var(--space-2);
-    font-weight: 500;
+    font-weight: normal;
     white-space: nowrap;
   }
 
