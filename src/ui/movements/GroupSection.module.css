@@ -95,7 +95,7 @@
       background: transparent;
       color: var(--color-text-strong);
       font-size: var(--text-l);
-      font-weight: 700;
+      font-weight: var(--weight-strong);
       text-overflow: ellipsis;
 
       @media (width < 30rem) {

@@ -20,7 +20,7 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
     font-size: var(--text-3xl);
-    font-weight: 800;
+    font-weight: var(--weight-heavy);
     line-height: 1;
   }
 
@@ -68,7 +68,7 @@
   .name {
     margin-inline-end: auto;
     color: var(--color-text-strong);
-    font-weight: 600;
+    font-weight: var(--weight-strong);
     overflow-wrap: anywhere;
   }
 

@@ -24,17 +24,17 @@ h3 {
 
 h1 {
   font-size: var(--text-2xl);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 h2 {
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 h3 {
   font-size: var(--text-m);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 p {
@@ -43,7 +43,7 @@ p {
 
 b,
 strong {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 a {
