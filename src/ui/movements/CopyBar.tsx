@@ -1,7 +1,9 @@
 import { exportRows, type Block } from '../../core/export.ts'
+import { PEOPLE } from '../../core/owner.ts'
 import type { Period } from '../../core/period.ts'
 import type { Row } from '../../core/row.ts'
 import { hasAccountNames, type Settings } from '../../core/settings.ts'
+import buttonStyles from '../controls/Buttons.module.css'
 import { FOCUS_LINE } from '../controls/focus-group.ts'
 import { MainButton } from '../controls/MainButton.tsx'
 import { showCount, type Message } from '../labels.ts'
@@ -50,22 +52,29 @@ export function CopyBar({ rows, settings, period, announce, message, firstNumber
     <div className={styles.copy}>
       <p>{canCopy ? said || start : start}</p>
       <div className={styles.buttons} {...FOCUS_LINE}>
-        {blocks
-          .toSorted((first, second) => first.tab.localeCompare(second.tab))
-          .map((block) => (
-            <MainButton key={`${block.tab} ${block.holder}`} icon="copy" isDisabled={!canCopy} onClick={() => copy(block)}>
-              <span>
-                <span className="visually-hidden">Copy </span>
-                {TAB_LABELS[block.tab]} {letters[block.holder]}
-              </span>
-              {canCopy && (
-                <span className={styles.number}>
-                  {block.count}
-                  <span className="visually-hidden">{block.count === 1 ? ' row' : ' rows'}</span>
-                </span>
-              )}
-            </MainButton>
-          ))}
+        {/* The two buttons of a person stay together, so that they are four in a line, two by two, or one above the other */}
+        {PEOPLE.map((holder) => (
+          <div key={holder} className={styles.pair}>
+            {blocks
+              .filter((block) => block.holder === holder)
+              .map((block) => (
+                <MainButton key={block.tab} icon="copy" isDisabled={!canCopy} onClick={() => copy(block)}>
+                  <span>
+                    <span className="visually-hidden">Copy </span>
+                    {TAB_LABELS[block.tab]} {letters[block.holder]}
+                  </span>
+                  {canCopy && (
+                    <>
+                      <span className="visually-hidden">, </span>
+                      {/* Nothing to copy needs no badge, but is still said */}
+                      <span className={block.count > 0 ? buttonStyles.badge : 'visually-hidden'}>{block.count}</span>
+                      <span className="visually-hidden">{block.count === 1 ? ' row' : ' rows'}</span>
+                    </>
+                  )}
+                </MainButton>
+              ))}
+          </div>
+        ))}
       </div>
     </div>
   )

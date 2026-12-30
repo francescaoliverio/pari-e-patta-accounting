@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { formatDay, parseTypedDay } from '../../core/day.ts'
 import { SOURCE_IDS, SOURCES } from '../../core/sources/sources.ts'
 import { STATE_LABELS } from '../labels.ts'
@@ -7,6 +7,7 @@ import { OWNERS, PEOPLE } from '../../core/owner.ts'
 import { fillPeriod, isInOrder, WHOLE_PERIOD, type Period } from '../../core/period.ts'
 import type { Row } from '../../core/row.ts'
 import { countFilters, FIRST_VIEW, isChosen, NO_FILTERS, ROW_STATES, type Filters as ChosenFilters, type View } from '../../core/view.ts'
+import buttonStyles from '../controls/Buttons.module.css'
 import { FOCUS_COLUMN, FOCUS_START } from '../controls/focus-group.ts'
 import { MainButton } from '../controls/MainButton.tsx'
 import { TextField } from '../controls/TextField.tsx'
@@ -24,11 +25,10 @@ type Props = {
   announce: (message: string) => void
 }
 
-/** Period and filters. Each filter says how many movements of the period it would show by itself. On a narrow page they are behind a button, closed at first, that says how many are on. */
+/** Period and filters. Each filter says how many movements of the period it would show by itself. They are behind a button, closed at first, with the number of the ones that are on. */
 export function Filters({ rows, view, chooseView, period, coverage, choosePeriod, announce }: Props) {
   const letters = useLetters()
   const [isOpen, setIsOpen] = useState(false)
-  const toggle = useRef<HTMLButtonElement>(null)
   const id = useId()
   const count = countFilters(view, period)
   const shown = fillPeriod(period, coverage)
@@ -65,22 +65,23 @@ export function Filters({ rows, view, chooseView, period, coverage, choosePeriod
   return (
     <aside className={styles.filters} aria-label="Filters">
       <div className={styles.toggle}>
-        <MainButton ref={toggle} icon="caret" isQuiet aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen(!isOpen)}>
-          Filters{count > 0 && `, ${count} on`}
+        <MainButton icon="caret" isQuiet aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen(!isOpen)}>
+          Filters
+          {count > 0 && (
+            <>
+              <span className="visually-hidden">, </span>
+              <span className={buttonStyles.badge}>{count}</span>
+              <span className="visually-hidden"> on</span>
+            </>
+          )}
         </MainButton>
       </div>
-      {/* Open while it has the focus, or the focus would be lost if the page became narrow. On a narrow page only the button closes it */}
-      <div
-        id={id}
-        className={styles.all}
-        onFocus={() => setIsOpen(true)}
-        onBlur={({ currentTarget, relatedTarget }) => {
-          if (!currentTarget.contains(relatedTarget) && !toggle.current?.checkVisibility()) setIsOpen(false)
-        }}
-      >
+      <div className={styles.clear}>
         <MainButton icon="close" isQuiet isDisabled={count === 0} onClick={clear}>
-          Clear the filters
+          Clear filters
         </MainButton>
+      </div>
+      <div id={id} className={styles.all}>
         <Slice title="Period">
           <DayField label="From" value={shown.from} coverage={coverage} announce={announce} onChoose={(from) => chooseDay({ from })} />
           <DayField label="To" value={shown.to} coverage={coverage} announce={announce} onChoose={(to) => chooseDay({ to })} />

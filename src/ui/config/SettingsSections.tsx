@@ -104,7 +104,7 @@ export function CategoriesSection(props: Props & { /** Categories of the income 
         {/* With a refused change, the fields have what is not saved yet: adding here would lose it */}
         {unlisted.length > 0 && problem === null && (
           <div className={styles.missing}>
-            <Icon name="warning" />
+            <Icon name="warning" size="l" />
             <p>Used in the income or in the rules, but not in all the categories: {unlisted.join(', ')}.</p>
             <MainButton
               isQuiet

@@ -1,41 +1,57 @@
 @layer components {
-  .filters,
+  /* On a narrow page the two buttons share a line, where the one of the filters takes the room left, with the filters below */
+  .filters {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3) var(--space-2);
+    reading-flow: grid-rows;
+
+    @media (width >= 64rem) {
+      display: flex;
+      flex-direction: column;
+    }
+
+    &:has([aria-expanded='false']) {
+      & :is(.clear, .all) {
+        display: none;
+      }
+
+      /* Alone on its line */
+      & .toggle {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .toggle {
+    display: grid;
+    grid-area: 1 / 2;
+
+    & [aria-expanded='true'] svg {
+      rotate: 90deg;
+    }
+  }
+
+  .clear {
+    display: grid;
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+
   .all {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-  }
+    grid-column: 1 / -1;
 
-  /* On a narrow page the filters would come before all the movements, so they are closed until they are needed */
-  .toggle {
-    & [aria-expanded='true'] svg {
-      rotate: 90deg;
-    }
-
-    @media (width >= 60rem) {
-      display: none;
-    }
-  }
-
-  .all {
-    /* Above the list, in columns, at least two and wide enough for a day. The status has the most choices, so it goes last */
-    @media (width < 60rem) {
+    /* Above the list, in as many columns as fit, each wide enough for a day. The status has the most choices, so it goes last */
+    @media (width < 64rem) {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(11rem, 40%), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
       reading-flow: grid-order;
 
       & > .last {
         order: 1;
-      }
-
-      /* Alone in the first row */
-      & > button {
-        grid-column: 1 / -1;
-        justify-self: start;
-      }
-
-      .toggle:has([aria-expanded='false']) + & {
-        display: none;
       }
     }
   }
@@ -48,8 +64,8 @@
 
   .title {
     margin-block-end: var(--space-1);
-    font-size: 1rem;
-    font-weight: 600;
+    font-size: var(--text-m);
+    font-weight: var(--weight-strong);
   }
 
   /* In a narrow column the label goes above, to leave the whole width to the day */
@@ -57,6 +73,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    row-gap: var(--space-1);
     margin-block-end: var(--space-1);
 
     & label {

@@ -25,7 +25,7 @@ export function DataCard({ ref, title, status, isWarning = false, notes = [], ac
           <h2 className={styles.title}>{title}</h2>
           <p>{status}</p>
         </div>
-        {isWarning && <Icon name="warning" size={22} />}
+        {isWarning && <Icon name="warning" size="l" />}
         {actions}
       </div>
       {notes.length > 0 && (

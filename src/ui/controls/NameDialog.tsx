@@ -127,7 +127,6 @@ function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session'
               {describeRecognition(known)}
               <IconButton
                 icon="close"
-                iconSize={14}
                 label={`Stop recognizing ${known.text}`}
                 onClick={() => {
                   actions.change({ type: 'removeText', name, text: known }, `“${known.text}” removed.`)
@@ -141,7 +140,7 @@ function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session'
       )}
       <fieldset className={`field-group ${styles.add}`} aria-label="Add a text to recognize">
         {KINDS.map((option) => (
-          <IconButton key={option.match} icon={option.icon} iconSize={18} label={option.label} aria-pressed={kind === option} onClick={() => setKind(option)} />
+          <IconButton key={option.match} icon={option.icon} label={option.label} aria-pressed={kind === option} onClick={() => setKind(option)} />
         ))}
         <select aria-label="Where to look" value={place} onChange={({ currentTarget }) => setPlace(PLACES.find(({ value }) => value === currentTarget.value)?.value ?? 'name')}>
           {PLACES.map(({ value, label }) => (
@@ -161,7 +160,7 @@ function Texts({ name, session, texts, actions }: Pick<Props, 'name' | 'session'
             if (event.key === 'Enter') add()
           }}
         />
-        <IconButton icon="plus" iconSize={18} label="Add" isDisabled={isEmpty} onClick={add} />
+        <IconButton icon="plus" label="Add" isDisabled={isEmpty} onClick={add} />
       </fieldset>
       <p aria-live="polite" className={styles.hint}>
         {isEmpty ? place === 'type' && describeTypes(session) : describeText(session, name, recognition)}

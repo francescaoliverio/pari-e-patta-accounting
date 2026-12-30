@@ -19,8 +19,8 @@
   .letter {
     min-inline-size: 0;
     overflow-wrap: anywhere;
-    font-size: 4rem;
-    font-weight: 800;
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-heavy);
     line-height: 1;
   }
 
@@ -42,7 +42,7 @@
     }
 
     &:focus-within {
-      outline: 1px solid var(--color-focus);
+      outline: var(--stroke) solid var(--color-focus);
     }
 
     & input {
@@ -55,7 +55,7 @@
 
   .file {
     padding-block: var(--space-3);
-    border-block-start: 1px solid var(--color-line);
+    border-block-start: var(--stroke) solid var(--color-line);
   }
 
   .facts {
@@ -68,7 +68,7 @@
   .name {
     margin-inline-end: auto;
     color: var(--color-text-strong);
-    font-weight: 600;
+    font-weight: var(--weight-strong);
     overflow-wrap: anywhere;
   }
 

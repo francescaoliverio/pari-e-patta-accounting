@@ -79,6 +79,7 @@ test('goes from the empty page to one copied block with invented data', async ({
   await page.keyboard.press('Enter')
   await expect(line(page)).toBeVisible()
   await expect(page.getByText('Balances match', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Filters/ }).click()
   for (const state of ['To review', 'Ready', 'Done', 'Excluded']) await expect(page.getByRole('group', { name: 'Status' }).getByRole('button', { name: state })).not.toHaveText(/\D0$/)
   await page.getByRole('button', { name: 'Open all' }).click()
   await checkPage(page)
@@ -93,6 +94,14 @@ test('goes from the empty page to one copied block with invented data', async ({
   await expect(line(page)).toBeVisible()
   await expect(files(page)).toHaveCount(4)
   expect(errors).toEqual([])
+})
+
+test('on a phone the words go on two lines, and the button stays beside them', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await start(page).click()
+  const [words, button] = [await page.getByText('This is invented data.', { exact: true }).boundingBox(), await page.getByRole('button', { name: 'Start with your files' }).boundingBox()]
+  expect(button?.x).toBeGreaterThanOrEqual((words?.x ?? 0) + (words?.width ?? Infinity))
 })
 
 test('leaving the invented data from the movements gives back an empty page', async ({ page }) => {

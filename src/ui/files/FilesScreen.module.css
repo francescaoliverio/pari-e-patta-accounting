@@ -17,15 +17,17 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-4) var(--space-8);
     margin-block-start: auto;
   }
 
+  /* At the end of the line, also after going to a new one */
   .buttons {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
+    margin-inline-start: auto;
     gap: var(--space-3) var(--space-4);
   }
 }

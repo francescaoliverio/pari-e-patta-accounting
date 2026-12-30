@@ -39,7 +39,7 @@ export function GroupSection({ group, label, isByName, entry, isOpen, onToggle, 
     <section id={groupElementId(group.id)} className={styles.group} aria-label={label}>
       <div className={styles.heading} {...FOCUS_LINE}>
         <div className={styles.what}>
-          <IconButton icon="caret" iconSize={16} label={`${isOpen ? 'Close' : 'Open'} ${label}`} aria-expanded={isOpen} className={styles.toggle} onClick={onToggle} />
+          <IconButton icon="caret" label={`${isOpen ? 'Close' : 'Open'} ${label}`} aria-expanded={isOpen} className={styles.toggle} onClick={onToggle} />
           <SelectBox
             label={`Select all of ${label}`}
             count={rows.length}
@@ -83,10 +83,10 @@ function GroupName({ group, label, entry, hasDefault, actions }: Pick<Props, 'gr
       </h2>
       {hasDefault && name !== '' && (
         <div className={styles.tools}>
-          <IconButton icon="sliders" label={`Default and texts of ${name}`} aria-haspopup="dialog" onClick={() => actions.openName(group.id, name)} />
+          <IconButton icon="sliders" iconSize="l" label={`Default and texts of ${name}`} aria-haspopup="dialog" onClick={() => actions.openName(group.id, name)} />
           <IconButton
             icon={saved === 'none' ? 'bookmark' : 'bookmarkFilled'}
-            iconSize={22}
+            iconSize="l"
             label={describeSaving(name, saved)}
             hasDot={saved === 'changed'}
             onClick={() => actions.toggleSaved(name, saved)}
@@ -115,6 +115,7 @@ function GroupLock({ rows, label, actions }: { rows: readonly Row[]; label: stri
       </span>
       <IconButton
         icon={isAllLocked ? 'locked' : 'unlocked'}
+        iconSize="l"
         label={isAllLocked ? `Unlock ${label}` : `Lock the complete ones of ${label}`}
         isDisabled={ids.length === 0}
         onClick={() => actions.change({ type: isAllLocked ? 'unlock' : 'lock', ids }, `${showCount(ids.length, 'movement')} ${isAllLocked ? 'unlocked' : 'locked'}.`)}

@@ -1,13 +1,13 @@
 import type { ComponentPropsWithRef } from 'react'
 import styles from './Buttons.module.css'
 import { Dot } from './Dot.tsx'
-import { Icon, type IconName } from './icons/Icon.tsx'
+import { Icon, type IconName, type IconSize } from './icons/Icon.tsx'
 
 type Props = Omit<ComponentPropsWithRef<'button'>, 'children' | 'disabled' | 'aria-label' | 'title'> & {
   icon: IconName
   /** What the button does. Also shown on hover. */
   label: string
-  iconSize?: number
+  iconSize?: IconSize
   /** The button stays reachable with the keyboard, or the focus would be lost when it is turned off right after being used. */
   isDisabled?: boolean
   /** Small tangerine dot: something is not saved. The label must say it too. */
@@ -15,7 +15,7 @@ type Props = Omit<ComponentPropsWithRef<'button'>, 'children' | 'disabled' | 'ar
 }
 
 /** Button with only an icon. */
-export function IconButton({ icon, label, iconSize = 20, isDisabled = false, hasDot = false, className, onClick, ...props }: Props) {
+export function IconButton({ icon, label, iconSize = 'm', isDisabled = false, hasDot = false, className, onClick, ...props }: Props) {
   return (
     <button
       type="button"
@@ -26,12 +26,15 @@ export function IconButton({ icon, label, iconSize = 20, isDisabled = false, has
       onClick={isDisabled ? undefined : onClick}
       {...props}
     >
-      <Icon name={icon} size={iconSize} />
-      {hasDot && (
-        <span className={styles.corner}>
-          <Dot />
-        </span>
-      )}
+      {/* The dot belongs to the square of the icon, not to the button around it */}
+      <span className={styles.square}>
+        <Icon name={icon} size={iconSize} />
+        {hasDot && (
+          <span className={styles.corner}>
+            <Dot />
+          </span>
+        )}
+      </span>
     </button>
   )
 }
@@ -40,7 +43,7 @@ export function IconButton({ icon, label, iconSize = 20, isDisabled = false, has
 export function IconFileField({ icon, label, onChoose }: { icon: IconName; label: string; onChoose: (file: File) => void }) {
   return (
     <label className={styles.icon} title={label}>
-      <Icon name={icon} size={22} />
+      <Icon name={icon} size="l" />
       <input
         type="file"
         accept=".json"

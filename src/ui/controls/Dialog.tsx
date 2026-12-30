@@ -48,7 +48,7 @@ export function Dialog({ title, message, isText = false, onClose, children }: Pr
         <h2 id={titleId} className={styles.title}>
           {title}
         </h2>
-        <IconButton icon="close" label="Close" onClick={() => dialog.current?.close()} />
+        <IconButton icon="close" iconSize="l" label="Close" onClick={() => dialog.current?.close()} />
       </div>
       <div className={styles.body} tabIndex={isText ? 0 : undefined} role={isText ? 'group' : undefined} aria-labelledby={isText ? titleId : undefined}>
         {children}

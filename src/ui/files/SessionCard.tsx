@@ -38,10 +38,10 @@ export function SessionCard({ tools, actions, announce }: { tools: SessionTools;
       actions={
         <>
           <IconFileField icon="upload" label="Open a saved session" onChoose={actions.onSession} />
-          <IconButton icon="download" iconSize={22} label="Download the session" isDisabled={isEmpty} onClick={() => downloadText(writeSession(forgetBefore(history)), 'pari-e-patta-session.json')} />
+          <IconButton icon="download" iconSize="l" label="Download the session" isDisabled={isEmpty} onClick={() => downloadText(writeSession(forgetBefore(history)), 'pari-e-patta-session.json')} />
           <IconButton
             icon="trash"
-            iconSize={22}
+            iconSize="l"
             label={history.demo ? 'Clear the session. Only for your own data' : 'Clear the session'}
             isDisabled={history.demo !== null || (isEmpty && damaged === null)}
             onClick={() => setIsClearing(true)}

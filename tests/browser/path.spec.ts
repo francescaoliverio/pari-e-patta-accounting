@@ -97,6 +97,7 @@ test('goes from the files to the copied rows', async ({ page }) => {
   await page.locator('summary').click()
   await checkPage(page)
 
+  await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByLabel('To', { exact: true }).fill('20/12')
   await page.keyboard.press('Enter')
   for (const name of ['Bar Turin', 'Market 24', 'Digital', 'Tempo Studio', 'Cinema Aurora']) {

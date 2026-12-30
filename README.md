@@ -13,23 +13,38 @@ The app reads ING and Satispay exports, helps classify the movements, and copies
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/movements-dark.png">
-  <img src="./assets/movements-light.png" alt="The movements of an invented month, in groups by name. The group Market 24 is open and shows three rows with date, account, category, who they are for and amount. The other groups are closed, each with its state: ready, done, excluded or to review. On the left there are the filters, at the bottom the buttons that copy expenses and income of each person.">
+  <img src="./assets/movements-light.png" alt="The movements of an invented month, in groups by name. The group Market 24 is open and shows three rows with date, account, category, who they are for and amount. The other groups are closed, each with its state: ready, done, excluded or to review. Above them there are the search, the grouping and the button of the filters, at the bottom the buttons that copy expenses and income of each person.">
 </picture>
 
 <details>
 <summary>More screenshots</summary>
 
+**Filters**
+
+<!-- The theme that the picture at the top does not show -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/filters-light.png">
+  <img src="./assets/filters-dark.png" alt="The movements with the filters open in a column beside the list: period, status, account of, for and source, each choice with its number of movements.">
+</picture>
+
 **Files**
 
 <img src="./assets/files.png" alt="The first screen, with an area for the files of Alice and one for the files of Billie. Each one has an ING file and a Satispay file, with their days, how many movements they have and a label that says that the balance matches. Below there are the settings and rules and the session.">
+
+<img src="./assets/files-dark.png" alt="The same screen in the dark theme.">
 
 **Settings and rules**
 
 <img src="./assets/settings-and-rules.png" alt="The settings, in four sections: people, categories, names from the bank and rules. The rules are open: each row has the name, the category with who it is for, and the text that the rule looks for. Some rules exclude the movements instead.">
 
+<img src="./assets/settings-and-rules-dark.png" alt="The same settings in the dark theme.">
+
 **Movements on a phone**
 
-<img src="./assets/movements-phone.png" alt="The movements on a narrow screen. The filters are behind a button, and each group takes two rows: the name above, its state and amount below." width="390">
+<p>
+  <img src="./assets/movements-phone.png" alt="The movements on a narrow screen. The filters are behind a button, and each group takes two rows: the name above, its state and amount below." width="390">
+  <img src="./assets/movements-phone-dark.png" alt="The same screen in the dark theme, with one filter on: its button shows the number." width="390">
+</p>
 
 </details>
 

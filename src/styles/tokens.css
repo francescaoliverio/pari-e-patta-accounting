@@ -58,10 +58,14 @@
   --color-logo-eye: var(--ivory);
   --color-logo-pupil: var(--jet);
 
-  /* ---------- Text: the size of the page is 1rem, and the headings are in base.css ---------- */
+  /* ---------- Text: from the small one to the letter of a person. The page uses the medium one ---------- */
 
   --text-s: 0.875rem;
+  --text-m: 1rem;
   --text-l: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 4rem;
 
   /* ---------- Space: the number is how many times 4 pixels ---------- */
 
@@ -80,6 +84,16 @@
   --size-small: 2rem;
   --size-control: 2.25rem;
   --size-target: 2.75rem;
+
+  /* Lines and focus. The color stays where it is used, because some surfaces change it */
+  --stroke: 1px;
+
+  /* Weights: emphasis, and the few things that give the app its look. The rest of the text is normal */
+  --weight-strong: 600;
+  --weight-heavy: 800;
+
+  /* What cannot be used now */
+  --opacity-disabled: 0.35;
 
   /* ---------- Shape: straight on the left, round on the right. The first one is for what has one line ---------- */
 

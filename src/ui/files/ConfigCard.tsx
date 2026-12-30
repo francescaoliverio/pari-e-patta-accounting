@@ -56,7 +56,7 @@ export function ConfigCard({ history, dispatch, notes, announce, onChoose, onEdi
           <IconFileField icon="upload" label="Load settings and rules" onChoose={onChoose} />
           <IconButton
             icon="download"
-            iconSize={22}
+            iconSize="l"
             label={hasChanged ? 'Download the updated settings and rules' : 'Download settings and rules'}
             hasDot={hasChanged}
             onClick={() => (changed.length > 0 ? setIsAsking(true) : download([]))}

@@ -22,15 +22,15 @@ export function Header({ onFiles, hasUnsavedConfig, canUndo, onUndo }: Props) {
       {onFiles && (
         <IconButton
           icon="files"
-          iconSize={22}
+          iconSize="l"
           label={hasUnsavedConfig ? 'Files, settings and rules. Some changes are not downloaded' : 'Files, settings and rules'}
           hasDot={hasUnsavedConfig}
           onClick={onFiles}
         />
       )}
-      <IconButton icon="undo" iconSize={22} label="Undo" isDisabled={!canUndo} onClick={onUndo} />
+      <IconButton icon="undo" iconSize="l" label="Undo" isDisabled={!canUndo} onClick={onUndo} />
       <label className={styles.theme}>
-        <Icon name={isDark ? 'moon' : 'sun'} />
+        <Icon name={isDark ? 'moon' : 'sun'} size="l" />
         <input type="checkbox" role="switch" aria-label="Dark theme" checked={isDark} aria-checked={isDark} onChange={(event) => setDark(event.currentTarget.checked)} />
       </label>
     </header>

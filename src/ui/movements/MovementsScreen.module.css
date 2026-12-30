@@ -5,16 +5,40 @@
     flex-direction: column;
   }
 
+  /* Toolbar, filters and list. On a wide page the filters are beside the other two, and the list takes their room when they are closed */
   .body {
     flex: 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--space-6) var(--space-8);
-    padding: var(--space-6) var(--space-page) var(--space-8);
+    gap: var(--space-3) var(--space-8);
+    padding: var(--space-3) var(--space-page) var(--space-8);
 
-    @media (width >= 60rem) {
-      grid-template-columns: 12rem minmax(0, 1fr);
+    @media (width >= 64rem) {
+      grid-template-columns: minmax(0, 1fr) 12rem;
+      grid-template-rows: auto 1fr;
+
+      & > .tools {
+        grid-area: 1 / 1;
+      }
+
+      & > aside {
+        grid-area: 1 / 2 / span 2;
+      }
+
+      & > .list {
+        grid-area: 2 / 1;
+      }
+
+      &:has(> aside [aria-expanded='false']) {
+        & > aside {
+          grid-area: 1 / 2;
+        }
+
+        & > .list {
+          grid-area: 2 / 1 / auto / -1;
+        }
+      }
     }
   }
 
