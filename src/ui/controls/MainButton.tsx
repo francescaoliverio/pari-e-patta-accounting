@@ -14,7 +14,7 @@ type Props = Omit<ComponentPropsWithRef<'button'>, 'disabled'> & {
 export function MainButton({ icon, isQuiet = false, isDisabled = false, onClick, children, ...props }: Props) {
   return (
     <button type="button" className={styles.main} data-quiet={isQuiet || undefined} aria-disabled={isDisabled || undefined} onClick={isDisabled ? undefined : onClick} {...props}>
-      {icon && <Icon name={icon} size={18} />}
+      {icon && <Icon name={icon} />}
       {children}
     </button>
   )

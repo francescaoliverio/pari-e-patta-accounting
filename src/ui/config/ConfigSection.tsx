@@ -25,7 +25,7 @@ export function ConfigSection({ title, hint, count, isChanged, isOpen = false, p
     <section className={styles.section} aria-labelledby={id}>
       <details open={isFirstOpen}>
         <summary className={styles.heading}>
-          <Icon name="caret" size={16} />
+          <Icon name="caret" />
           <h2 id={id} className={styles.title}>
             {title}
           </h2>
@@ -39,7 +39,7 @@ export function ConfigSection({ title, hint, count, isChanged, isOpen = false, p
       </details>
       {problem !== null && (
         <p className={styles.problem}>
-          <Icon name="warning" />
+          <Icon name="warning" size="l" />
           Not saved. {problem}
         </p>
       )}

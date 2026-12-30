@@ -77,7 +77,7 @@ export function FilesScreen({ tools, rows, actions: fileActions, announce, onGo,
           {files.length === 0 && <DemoButton hasConfig={hasConfig(session)} onDemo={actions.onDemo} />}
           <MainButton ref={goButton} isDisabled={files.length === 0} onClick={onGo} title={files.length === 0 ? 'Add a bank file first' : undefined}>
             Go to the movements
-            <Icon name="arrowRight" size={22} />
+            <Icon name="arrowRight" />
           </MainButton>
         </div>
       </div>

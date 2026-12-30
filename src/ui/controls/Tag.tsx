@@ -7,7 +7,7 @@ const ICONS = { review: 'review', ready: 'check', done: 'locked', excluded: 'exc
 export function Tag({ kind, isWide = false, children }: { kind: keyof typeof ICONS; isWide?: boolean; children: string }) {
   return (
     <span className={[styles.tag, styles[kind], isWide && styles.wide].filter(Boolean).join(' ')}>
-      <Icon name={ICONS[kind]} size={16} />
+      <Icon name={ICONS[kind]} />
       {children}
     </span>
   )

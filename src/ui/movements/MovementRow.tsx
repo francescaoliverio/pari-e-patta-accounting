@@ -79,7 +79,7 @@ function FileCells({ row }: { row: Row }) {
         {movement.note !== '' && <span className={styles.more}>{movement.note}</span>}
         {isDisputed && (
           <span className={styles.disputed}>
-            <Icon name="warning" size={14} />
+            <Icon name="warning" />
             Cancelled in another file
           </span>
         )}
@@ -96,7 +96,6 @@ function LockButton({ row, label, actions }: RowProps) {
   return (
     <IconButton
       icon={isLocked ? 'locked' : 'unlocked'}
-      iconSize={18}
       label={`${isLocked ? 'Unlock' : 'Lock'} ${label}`}
       isDisabled={state === 'review'}
       onClick={() => actions.change({ type: isLocked ? 'unlock' : 'lock', ids: [id] }, isLocked ? 'Unlocked.' : 'Locked.')}
@@ -167,7 +166,7 @@ function AnswerFields({ row, label, categories, actions }: RowProps & Pick<Props
       <td>
         <span className={styles.fill}>
           <TextField aria-label={`Note of ${label}`} placeholder=" " value={note} onCommit={(text) => actions.change({ type: 'edit', ids, changes: { note: text } }, 'Note saved.')} />
-          <Icon name="pencil" size={14} />
+          <Icon name="pencil" />
         </span>
       </td>
     </>
@@ -204,7 +203,6 @@ function SplitButton({ row, label, isSplitFixed, actions }: RowProps & Pick<Prop
     return (
       <IconButton
         icon="undo"
-        iconSize={18}
         label={isSplitFixed ? `Unlock both parts of ${label} to join them` : `Join the parts of ${label}`}
         isDisabled={isSplitFixed}
         onClick={() => actions.change({ type: 'split', movementId, others: [] }, 'The two parts are one movement again.')}
@@ -215,7 +213,6 @@ function SplitButton({ row, label, isSplitFixed, actions }: RowProps & Pick<Prop
   return (
     <IconButton
       icon="split"
-      iconSize={18}
       label={`Split ${label}`}
       isDisabled={!canSplit(movement.amount, others)}
       onClick={() => actions.change({ type: 'split', movementId, others }, 'Split in two parts. Write the amount of the second.')}
@@ -233,8 +230,8 @@ function ExcludeButtons({ row, label, actions }: RowProps) {
   if (isExcluded && !canRecover(row, row.reason)) return null
   return (
     <>
-      {row.isDisputed && <IconButton icon="check" iconSize={18} label={`Keep ${label}`} onClick={() => choose('recover')} />}
-      <IconButton icon={isExcluded ? 'recover' : 'exclude'} iconSize={18} label={`${isExcluded ? 'Recover' : 'Exclude'} ${label}`} onClick={() => choose(isExcluded ? 'recover' : 'exclude')} />
+      {row.isDisputed && <IconButton icon="check" label={`Keep ${label}`} onClick={() => choose('recover')} />}
+      <IconButton icon={isExcluded ? 'recover' : 'exclude'} label={`${isExcluded ? 'Recover' : 'Exclude'} ${label}`} onClick={() => choose(isExcluded ? 'recover' : 'exclude')} />
     </>
   )
 }

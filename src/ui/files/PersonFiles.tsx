@@ -30,7 +30,7 @@ export function PersonFiles({ holder, names, files, shared, refused, onImport }:
     <section className={styles.person} aria-label={`Files of ${name}`}>
       <div className={styles.heading}>
         <h2 className={styles.letter}>{name}</h2>
-        <IconButton icon="review" iconSize={24} label={`Which files to add for ${name}`} onClick={() => setIsHelpOpen(true)} />
+        <IconButton icon="review" iconSize="xl" label={`Which files to add for ${name}`} onClick={() => setIsHelpOpen(true)} />
       </div>
       <label className={styles.drop}>
         <input
@@ -44,7 +44,7 @@ export function PersonFiles({ holder, names, files, shared, refused, onImport }:
             event.currentTarget.value = ''
           }}
         />
-        <Icon name="upload" size={28} />
+        <Icon name="upload" size="xl" />
         <span>Drop {SOURCE_NAMES} files here, or choose them</span>
       </label>
       <ul>
