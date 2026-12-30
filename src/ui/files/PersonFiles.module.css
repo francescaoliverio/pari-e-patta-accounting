@@ -19,7 +19,7 @@
   .letter {
     min-inline-size: 0;
     overflow-wrap: anywhere;
-    font-size: 4rem;
+    font-size: var(--text-3xl);
     font-weight: 800;
     line-height: 1;
   }

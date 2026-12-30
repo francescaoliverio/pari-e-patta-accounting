@@ -64,7 +64,7 @@
 
   .title {
     margin-block-end: var(--space-1);
-    font-size: 1rem;
+    font-size: var(--text-m);
     font-weight: 600;
   }
 

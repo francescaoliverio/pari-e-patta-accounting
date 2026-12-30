@@ -58,10 +58,14 @@
   --color-logo-eye: var(--ivory);
   --color-logo-pupil: var(--jet);
 
-  /* ---------- Text: the size of the page is 1rem, and the headings are in base.css ---------- */
+  /* ---------- Text: from the small one to the letter of a person. The page uses the medium one ---------- */
 
   --text-s: 0.875rem;
+  --text-m: 1rem;
   --text-l: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 4rem;
 
   /* ---------- Space: the number is how many times 4 pixels ---------- */
 
