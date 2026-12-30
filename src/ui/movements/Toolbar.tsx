@@ -24,16 +24,15 @@ export function Toolbar({ view, chooseView, isAnyOpen, onToggleAll, count, selec
   const search = useRef<HTMLInputElement>(null)
   return (
     <div className={styles.toolbar}>
-      <IconButton icon={isAnyOpen ? 'closeAll' : 'openAll'} label={isAnyOpen ? 'Close all' : 'Open all'} onClick={onToggleAll} />
+      <IconButton icon={isAnyOpen ? 'closeAll' : 'openAll'} iconSize="l" label={isAnyOpen ? 'Close all' : 'Open all'} onClick={onToggleAll} />
       <SelectBox label="Select all the movements shown" count={count} selected={selected} onSelect={onSelectAll} />
       <div className={`field-group ${styles.find}`}>
         <input ref={search} type="search" aria-label="Find a movement" placeholder="Find" value={view.search} onChange={(event) => chooseView({ search: event.currentTarget.value })} />
         {view.search === '' ? (
-          <Icon name="find" size={18} />
+          <Icon name="find" />
         ) : (
           <IconButton
             icon="close"
-            iconSize={16}
             label="Clear the search"
             onClick={() => {
               chooseView({ search: '' })

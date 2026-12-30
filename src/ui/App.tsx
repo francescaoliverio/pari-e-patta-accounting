@@ -86,7 +86,7 @@ export function App() {
         />
         {screen !== 'files' && saveState !== 'saved' && (
           <p className={styles.unsaved}>
-            <Icon name="warning" />
+            <Icon name="warning" size="l" />
             {SAVE_LABELS[saveState]}
           </p>
         )}

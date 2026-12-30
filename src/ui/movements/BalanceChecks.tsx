@@ -28,9 +28,9 @@ export function BalanceChecks({ files, rows }: { files: readonly SourceFile[]; r
       }}
     >
       <summary className={styles.title}>
-        <Icon name="caret" size={16} />
+        <Icon name="caret" />
         {problems === '' ? 'Balances match' : problems}
-        {problems !== '' && <Icon name="warning" size={18} />}
+        {problems !== '' && <Icon name="warning" />}
       </summary>
       <div className={styles.details}>
         <Balances checks={checks} />
@@ -107,7 +107,7 @@ function Balances({ checks }: { checks: readonly Check[] }) {
 function Matches() {
   return (
     <>
-      <Icon name="check" size={18} />
+      <Icon name="check" />
       <span className="visually-hidden">Yes</span>
     </>
   )

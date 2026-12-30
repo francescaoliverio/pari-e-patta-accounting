@@ -88,7 +88,7 @@ export function RulesSection({ session, downloaded, dispatch, announce, message 
         <p aria-live="polite">{shown.length < saved.length && `${shown.length} of ${showCount(saved.length, 'rule')}`}</p>
         <label className={`field-group ${styles.find}`}>
           <input ref={searchField} type="search" aria-label="Find a rule" placeholder="Find a rule" value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
-          <Icon name="find" size={18} />
+          <Icon name="find" />
         </label>
       </div>
       {shown.length > 0 && (
@@ -144,7 +144,7 @@ function Rule({ entry, isChanged, onOpen, onRemove }: { entry: NameEntry; /** Di
     <li className={styles.rule}>
       <button type="button" className={styles.open} onClick={onOpen} title={`Change ${name}`}>
         {name}
-        <Icon name="pencil" size={16} />
+        <Icon name="pencil" />
         {isChanged && <NotDownloaded isShort />}
       </button>
       <span>
@@ -152,7 +152,7 @@ function Rule({ entry, isChanged, onOpen, onRemove }: { entry: NameEntry; /** Di
         {findSavedState(entry) === 'changed' && <strong className={styles.changed}>Changed in the movements, not saved</strong>}
       </span>
       <span className={styles.texts}>{recognizedBy.length > 0 ? recognizedBy.map(describeRecognition).join(', ') : 'No text to recognize'}</span>
-      <IconButton icon="trash" iconSize={18} label={`Delete ${name}`} onClick={onRemove} />
+      <IconButton icon="trash" label={`Delete ${name}`} onClick={onRemove} />
     </li>
   )
 }

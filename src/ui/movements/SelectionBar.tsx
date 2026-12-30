@@ -102,7 +102,7 @@ export function SelectionBar({ picked, session, search, categories, actions, mes
         >
           Exclude
         </MainButton>
-        <IconButton icon="close" label="Clear the selection" onClick={onClear} />
+        <IconButton icon="close" iconSize="l" label="Clear the selection" onClick={onClear} />
       </div>
       {message.number > firstNumber && <p className={styles.message}>{message.text}</p>}
     </div>
@@ -203,7 +203,7 @@ function BarField({ label, empty, button, text, isDisabled, onType, onSave }: Ba
           if (event.key === 'Escape') onType(null)
         }}
       />
-      <IconButton icon="check" iconSize={18} label={button} isDisabled={isDisabled} onClick={onSave} />
+      <IconButton icon="check" label={button} isDisabled={isDisabled} onClick={onSave} />
     </span>
   )
 }
